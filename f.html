@@ -22,7 +22,7 @@
 <body>
   <div class="card">
     <a class="btn btn-gray" href="/">← Buat Daftar Baru</a>
-    <h1 id="folderTitle" style="font-size:1.4rem; margin:12px 0 4px;">Memuat daftar...</h1>
+    <h1 id="folderTitle" style="font-size:1.4rem; margin:12px 0 4px;">Memuat...</h1>
     <div id="folderMeta" class="muted"></div>
     <div id="nowPlaying" style="margin-top:10px; font-weight:600; color:#93c5fd;"></div>
     <video id="player" controls playsinline></video>
@@ -30,14 +30,16 @@
   </div>
 
   <div class="card">
-    <div id="videoList">Memuat video...</div>
+    <div id="videoList" class="muted">Memuat video...</div>
   </div>
 
   <script>
-    const parts = location.pathname.split("/").filter(Boolean);
-    const slug = parts[0] === "f"
-      ? (parts[1] || "")
-      : (new URLSearchParams(location.search).get("slug") || "");
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+
+    const match = location.pathname.match(/^\/f\/([^/?#]+)/i);
+    const slug = match ? decodeURIComponent(match[1]).trim() : "";
 
     const titleEl = document.getElementById("folderTitle");
     const metaEl = document.getElementById("folderMeta");
@@ -46,91 +48,73 @@
     const videoList = document.getElementById("videoList");
     const toast = document.getElementById("toast");
 
-    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-    }[c]));
-
-    function showToast(msg) {
-      toast.textContent = msg;
+    function showToast(t) {
+      toast.textContent = t;
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => { toast.textContent = ""; }, 2200);
+      showToast._t = setTimeout(() => { toast.textContent = ""; }, 2000);
     }
 
-    function playItem(title, url) {
-      nowPlaying.textContent = `Memutar: ${title}`;
-      player.src = url;
-      player.style.display = "block";
-      player.play().catch(() => {});
-      player.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
-
-    async function copyUrl(url) {
-      try {
-        await navigator.clipboard.writeText(url);
-        showToast("Link tersalin!");
-      } catch {
-        showToast("Gagal menyalin otomatis.");
-      }
-    }
-
-    videoList.addEventListener("click", (e) => {
+    videoList.addEventListener("click", async (e) => {
       const playBtn = e.target.closest("[data-play]");
       if (playBtn) {
-        playItem(playBtn.dataset.title, playBtn.dataset.url);
+        nowPlaying.textContent = `Memutar: ${playBtn.dataset.title}`;
+        player.src = playBtn.dataset.url;
+        player.style.display = "block";
+        player.play().catch(() => {});
+        player.scrollIntoView({ behavior: "smooth", block: "nearest" });
         return;
       }
       const copyBtn = e.target.closest("[data-copy]");
       if (copyBtn) {
-        copyUrl(copyBtn.dataset.copy);
+        try {
+          await navigator.clipboard.writeText(copyBtn.dataset.copy);
+          showToast("Link tersalin!");
+        } catch {
+          showToast("Gagal menyalin.");
+        }
       }
     });
 
     (async () => {
       if (!slug) {
         titleEl.textContent = "Slug daftar tidak valid.";
-        videoList.innerHTML = `<p class="muted">Buka halaman dengan format <code>/f/&lt;slug&gt;</code> atau <code>?slug=&lt;slug&gt;</code>.</p>`;
+        videoList.textContent = "Gunakan format /f/<slug>.";
         return;
       }
-
       try {
         const res = await fetch(`/api/folder?slug=${encodeURIComponent(slug)}`);
-        const data = await res.json();
-
+        const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          titleEl.textContent = data.error || "Daftar tidak ditemukan.";
-          videoList.innerHTML = `<p class="muted">Periksa kembali slug daftar atau buat daftar baru.</p>`;
+          titleEl.textContent = data.error || "Folder tidak ditemukan.";
+          videoList.textContent = "";
           return;
         }
-
         const videos = Array.isArray(data.videos) ? data.videos : [];
-        document.title = data.title || "Daftar Video";
-        titleEl.textContent = data.title || "Daftar Video";
+        document.title = data.title;
+        titleEl.textContent = data.title;
         metaEl.textContent = `${videos.length} video • Views: ${Number(data.views || 0)}`;
 
         if (!videos.length) {
-          videoList.innerHTML = `<p class="muted">Belum ada video di daftar ini.</p>`;
+          videoList.textContent = "Belum ada video di folder ini.";
           return;
         }
 
-        videoList.innerHTML = videos.map((v, idx) => {
-          const shareUrl = `${location.origin}/v/${encodeURIComponent(v.slug)}`;
-          return `
-            <div class="row">
-              <div style="min-width:0;">
-                <div style="font-weight:600;">${idx + 1}. ${esc(v.title)}</div>
-                <div class="muted" style="word-break:break-all;">${esc(shareUrl)}</div>
-              </div>
-              <div class="actions">
-                <button class="btn btn-green" type="button" data-play="1" data-title="${esc(v.title)}" data-url="${esc(v.url)}">Putar</button>
-                <a class="btn" href="/v/${encodeURIComponent(v.slug)}" target="_blank" rel="noopener">Halaman</a>
-                <button class="btn btn-gray" type="button" data-copy="${esc(shareUrl)}">Salin</button>
-              </div>
+        videoList.innerHTML = videos.map((v, i) => `
+          <div class="row">
+            <div style="min-width:0;">
+              <div style="font-weight:600;">${i + 1}. ${esc(v.title)}</div>
+              <div class="muted" style="word-break:break-all;">${esc(v.url)}</div>
             </div>
-          `;
-        }).join("");
+            <div class="actions">
+              <button class="btn btn-green" type="button" data-play="1" data-title="${esc(v.title)}" data-url="${esc(v.url)}">Putar</button>
+              <a class="btn" href="${esc(v.url)}" target="_blank" rel="noopener">Buka</a>
+              <button class="btn btn-gray" type="button" data-copy="${esc(v.url)}">Salin</button>
+            </div>
+          </div>
+        `).join("");
       } catch {
-        titleEl.textContent = "Gagal memuat daftar.";
-        videoList.innerHTML = `<p class="muted">Terjadi kesalahan jaringan saat menghubungi API.</p>`;
+        titleEl.textContent = "Gagal memuat folder.";
+        videoList.textContent = "Kesalahan jaringan.";
       }
     })();
   </script>
