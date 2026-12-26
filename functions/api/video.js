@@ -1,77 +1,68 @@
-export async function onRequestGet({ request, env }) {
-  const url = new URL(request.url);
-  const slug = url.searchParams.get("slug");
-  const isStream = url.searchParams.get("stream") === "1";
-
-  if (!slug) {
-    return Response.json({ error: "Slug wajib ada." }, { status: 400 });
-  }
-
-  const row = await env.DB.prepare(
-    "SELECT * FROM videos WHERE slug = ? LIMIT 1"
-  ).bind(slug).first();
-
-  if (!row) {
-    return Response.json({ error: "Video tidak ditemukan." }, { status: 404 });
-  }
-
-  // Mode Streaming Video dari R2
-  if (isStream) {
-    const object = await env.BUCKET.get(row.r2_key, {
-      range: request.headers
-    });
-
-    if (!object) {
-      return new Response("File tidak ditemukan di R2", { status: 404 });
-    }
-
-    const headers = new Headers();
-    object.writeHttpMetadata(headers);
-    headers.set("etag", object.httpEtag);
-    headers.set("Accept-Ranges", "bytes");
-    headers.set("Content-Type", row.mime_type || "video/mp4");
-
-    if (url.searchParams.get("download") === "1") {
-      headers.set("Content-Disposition", `attachment; filename="${row.title}.mp4"`);
-    }
-
-    const status = object.range ? 206 : 200;
-    if (object.range) {
-      const start = object.range.offset;
-      const end = start + object.range.length - 1;
-      headers.set("Content-Range", `bytes ${start}-${end}/${object.size}`);
-    }
-
-    return new Response(object.body, { status, headers });
-  }
-
-  // Mode Metadata + Tambah Views
-  await env.DB.prepare("UPDATE videos SET views = views + 1 WHERE slug = ?")
-    .bind(slug)
-    .run();
-
-  return Response.json({
-    slug: row.slug,
-    title: row.title,
-    size_bytes: row.size_bytes,
-    views: (row.views || 0) + 1,
-    stream_url: `/api/video?slug=${row.slug}&stream=1`,
-    download_url: `/api/video?slug=${row.slug}&stream=1&download=1`
-  });
+function makeSlug(length = 7) {
+  const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, b => chars[b % chars.length]).join("");
 }
 
-export async function onRequestDelete({ request, env }) {
-  const slug = new URL(request.url).searchParams.get("slug");
-  if (!slug) return Response.json({ error: "Slug wajib ada." }, { status: 400 });
-
-  const row = await env.DB.prepare("SELECT r2_key FROM videos WHERE slug = ?")
-    .bind(slug)
-    .first();
-
-  if (row) {
-    await env.BUCKET.delete(row.r2_key);
-    await env.DB.prepare("DELETE FROM videos WHERE slug = ?").bind(slug).run();
+function isValidHttpUrl(raw) {
+  try {
+    const u = new URL(raw);
+    return u.protocol === "https:" || u.protocol === "http:";
+  } catch {
+    return false;
   }
+}
 
-  return Response.json({ ok: true });
+export async function onRequestGet({ env }) {
+  try {
+    const { results } = await env.DB.prepare(
+      "SELECT id, slug, title, url, views, created_at FROM videos ORDER BY id DESC LIMIT 200"
+    ).all();
+    return Response.json(results);
+  } catch (err) {
+    return Response.json({ error: err.message }, { status: 500 });
+  }
+}
+
+export async function onRequestPost({ request, env }) {
+  try {
+    const body = await request.json();
+    const rawList = Array.isArray(body.items) ? body.items : [body];
+
+    const valid = rawList
+      .map(item => ({
+        title: String(item?.title || "").trim(),
+        url: String(item?.url || "").trim()
+      }))
+      .filter(item => item.title && isValidHttpUrl(item.url));
+
+    if (!valid.length) {
+      return Response.json(
+        { error: "Tidak ada judul/URL http(s) yang valid." },
+        { status: 400 }
+      );
+    }
+
+    const statements = [];
+    const created = [];
+
+    for (const item of valid) {
+      const slug = makeSlug(7);
+      statements.push(
+        env.DB.prepare("INSERT INTO videos (slug, title, url) VALUES (?, ?, ?)")
+          .bind(slug, item.title, item.url)
+      );
+      created.push({ slug, title: item.title, share_path: `/v/${slug}` });
+    }
+
+    await env.DB.batch(statements);
+
+    return Response.json(
+      { count: created.length, items: created },
+      { status: 201 }
+    );
+  } catch (err) {
+    return Response.json({ error: err.message }, { status: 500 });
+  }
 }
