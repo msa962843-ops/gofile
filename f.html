@@ -25,7 +25,7 @@
     }
     .icon-btn:hover { background: var(--surface); border-color: var(--border); }
     .topbar-title { font-weight: 700; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .container { max-width: 780px; margin: 14px auto 48px; padding: 0 12px; display: grid; gap: 12px; }
+    .container { max-width: 920px; margin: 14px auto 48px; padding: 0 12px; display: grid; gap: 12px; }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
     .ad-card { padding: 10px; overflow: hidden; display: flex; justify-content: center; align-items: center; }
     .banner-frame {
@@ -45,37 +45,42 @@
       background: var(--surface-2); color: #cbd5e1; font-size: 0.8rem;
     }
     .card-actions { display: flex; gap: 4px; }
-    .item-top { display: flex; align-items: flex-start; gap: 10px; }
-    .check { width: 20px; height: 20px; margin-top: 6px; accent-color: var(--blue); cursor: pointer; flex: 0 0 auto; }
-    .file-icon {
-      width: 34px; height: 34px; border-radius: 9px; background: rgba(139, 92, 246, 0.16);
-      color: #c4b5fd; display: grid; place-items: center; font-size: 16px; flex: 0 0 auto;
-    }
-    .item-meta { flex: 1; min-width: 0; }
-    .item-title { font-weight: 600; font-size: 0.98rem; word-break: break-word; }
-    .item-sub { display: flex; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 0.82rem; margin-top: 4px; }
 
-    .video-box {
-      position: relative; margin-top: 12px; border-radius: 12px; overflow: hidden;
-      background: #050811; border: 1px solid var(--border); min-height: 210px;
+    .item-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .item-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+    .check { width: 20px; height: 20px; accent-color: var(--blue); cursor: pointer; flex: 0 0 auto; }
+    .file-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: rgba(244, 63, 94, 0.14); border: 1px solid rgba(251, 113, 133, 0.35);
+      color: #fb7185; display: grid; place-items: center; font-size: 16px; flex: 0 0 auto;
     }
-    .video-box video {
-      display: block; width: 100%; max-height: 460px; object-fit: contain; background: #050811;
+    .item-meta { min-width: 0; flex: 1; }
+    .item-title { font-weight: 700; font-size: 1rem; word-break: break-word; }
+    .item-sub { display: flex; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: 0.82rem; margin-top: 3px; }
+
+    .item-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .chip-btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px;
+      border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); font-size: 0.84rem; font-weight: 600; cursor: pointer; text-decoration: none;
     }
-    .poster-overlay {
-      position: absolute; inset: 0; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 10px; padding: 16px;
-      text-align: center; background: rgba(5, 8, 17, 0.65); backdrop-filter: blur(1px);
+    .chip-btn:hover { border-color: #4b628f; background: #293754; }
+
+    .preview-wrap { margin-top: 14px; padding-left: 68px; }
+    .preview-wrap.hidden { display: none; }
+    .video-frame {
+      position: relative; width: 100%; max-width: 440px; border-radius: 10px;
+      overflow: hidden; background: #050811; border: 1px solid var(--border);
     }
-    .poster-overlay.hidden { display: none; }
-    .poster-overlay img {
-      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; opacity: 0.65;
+    .video-frame video {
+      display: block; width: 100%; max-height: 360px; object-fit: contain; background: #050811;
     }
-    .play-pill {
-      padding: 10px 16px; border-radius: 999px; border: 0; background: #2563eb;
-      color: #fff; font-weight: 700; cursor: pointer; text-decoration: none; font-size: 0.9rem;
+    .stream-error {
+      display: none; margin-top: 8px; padding: 10px 12px; border-radius: 10px;
+      background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(248, 113, 113, 0.35);
+      color: #fecaca; font-size: 0.82rem; align-items: center; justify-content: space-between; gap: 8px;
     }
-    .overlay-note { font-size: 0.82rem; color: #e2e8f0; max-width: 340px; }
+    .stream-error.show { display: flex; }
 
     .menu-wrap { position: relative; }
     .menu {
@@ -98,6 +103,11 @@
     }
     .toast.show { opacity: 1; }
     .empty { text-align: center; color: var(--muted); padding: 20px; }
+
+    @media (max-width: 640px) {
+      .preview-wrap { padding-left: 0; }
+      .video-frame { max-width: 100%; }
+    }
   </style>
 </head>
 <body>
@@ -122,13 +132,14 @@
           <button id="folderMenuBtn" class="icon-btn" type="button" title="Opsi">⋮</button>
           <div id="folderMenu" class="menu">
             <button type="button" data-action="copy-folder">Salin link folder</button>
-            <button type="button" data-action="toggle-players">Toggle semua player</button>
+            <button type="button" data-action="toggle-players">Toggle semua preview</button>
             <button type="button" data-action="refresh">Muat ulang</button>
           </div>
         </div>
       </div>
     </section>
 
+    <!-- Pengganti Toolbar: Banner Adsterra 728x90 -->
     <section class="card ad-card" aria-label="Iklan">
       <iframe id="banner728Frame" class="banner-frame" scrolling="no" referrerpolicy="no-referrer-when-downgrade"></iframe>
     </section>
@@ -138,6 +149,7 @@
     </section>
   </main>
 
+  <!-- Native Banner (dipindah ke sela setelah baris ke-2) -->
   <section id="adSlotCard" class="card ad-card" style="display:none;">
     <div id="container-122b006ae61ef549a738f7e587027d5a"></div>
   </section>
@@ -189,7 +201,7 @@
     const match = location.pathname.match(/^\/f\/([^/?#]+)/i);
     const slug = match ? decodeURIComponent(match[1]).trim() : "";
 
-    const state = { folderCover: "", items: [], showPlayers: true, selected: new Set(), frameCache: new Map() };
+    const state = { folderCover: "", items: [], showPlayers: true, selected: new Set() };
     const toastEl = document.getElementById("toast");
     const showToast = (msg) => {
       toastEl.textContent = msg;
@@ -203,7 +215,7 @@
       const d = new Date(raw.replace(" ", "T") + (raw.includes("Z") ? "" : "Z"));
       return Number.isNaN(d.getTime())
         ? raw
-        : d.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+        : d.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" });
     };
 
     const hostOf = (raw) => {
@@ -214,26 +226,6 @@
       if (!raw || raw.includes("#")) return raw;
       return `${raw}#t=0.1`;
     };
-
-    function captureFrameToPoster(videoEl) {
-      const url = videoEl.dataset.url || "";
-      if (!url || state.frameCache.has(url)) return;
-      if (!videoEl.videoWidth || !videoEl.videoHeight) return;
-      try {
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.min(640, videoEl.videoWidth);
-        canvas.height = Math.round((canvas.width / videoEl.videoWidth) * videoEl.videoHeight);
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
-        state.frameCache.set(url, dataUrl);
-        videoEl.poster = dataUrl;
-        const overlayImg = videoEl.parentElement?.querySelector("[data-overlay] img");
-        if (overlayImg) overlayImg.src = dataUrl;
-      } catch {
-        // Host tanpa CORS akan melempar SecurityError; abaikan dan pakai cover_url.
-      }
-    }
 
     function placeAdAfterRowTwo(container) {
       const adCard = document.getElementById("adSlotCard");
@@ -253,27 +245,6 @@
       ensureNativeAdScript();
     }
 
-    function playVideoInPage(box) {
-      if (!box) return;
-      const vid = box.querySelector("video");
-      const overlay = box.querySelector("[data-overlay]");
-      if (!vid) return;
-
-      document.querySelectorAll("#itemsContainer video").forEach((v) => {
-        if (v !== vid) v.pause();
-      });
-
-      if (!vid.src) {
-        vid.src = withFrameHint(vid.dataset.url || "");
-      }
-      if (overlay) overlay.classList.add("hidden");
-      vid.load();
-      vid.play().catch(() => {
-        showToast("Ketuk tombol play pada player");
-      });
-      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
-
     function renderItems() {
       const container = document.getElementById("itemsContainer");
       const adCard = document.getElementById("adSlotCard");
@@ -289,61 +260,54 @@
 
       container.innerHTML = state.items.map((it) => {
         const checked = state.selected.has(it.id) ? "checked" : "";
-        const isTwimg = /twimg\.com/i.test(it.url);
-        const cachedFrame = state.frameCache.get(it.url) || "";
-        const poster = cachedFrame || state.folderCover || "";
-        const srcWithHint = withFrameHint(it.url);
-
-        const overlayImg = poster
-          ? `<img src="${esc(poster)}" alt="Frame video" loading="lazy" />`
-          : "";
-
-        const playerHtml = state.showPlayers
-          ? `
-            <div class="video-box" data-video-box>
-              <video
-                src="${esc(srcWithHint)}"
-                data-url="${esc(it.url)}"
-                ${poster ? `poster="${esc(poster)}"` : ""}
-                controls
-                preload="auto"
-                playsinline
-                crossorigin="anonymous"
-                referrerpolicy="no-referrer"
-              ></video>
-              <div class="poster-overlay ${isTwimg || poster ? "" : "hidden"}" data-overlay>
-                ${overlayImg}
-                <div class="overlay-note">
-                  ${isTwimg ? "Frame video.twimg.com memakai poster/fallback di WebView X." : "Ketuk untuk memutar frame di halaman."}
-                </div>
-                <button class="play-pill" type="button" data-play-inline>Putar di Halaman</button>
-              </div>
-            </div>
-          `
-          : "";
+        const sizeLabel = it.size_label ? `<span>${esc(it.size_label)}</span>` : "";
 
         return `
           <article class="card" data-id="${it.id}">
-            <div class="item-top">
-              <input class="check item-check" type="checkbox" data-id="${it.id}" ${checked} />
-              <div class="file-icon">🎬</div>
-              <div class="item-meta">
-                <div class="item-title">${esc(it.title)}</div>
-                <div class="item-sub">
-                  <span>📅 ${esc(fmtDate(it.created_at))}</span>
-                  <span>🔗 ${esc(hostOf(it.url))}</span>
+            <div class="item-header">
+              <div class="item-left">
+                <input class="check item-check" type="checkbox" data-id="${it.id}" ${checked} />
+                <div class="file-icon">▶</div>
+                <div class="item-meta">
+                  <div class="item-title">${esc(it.title)}</div>
+                  <div class="item-sub">
+                    <span>📅 ${esc(fmtDate(it.created_at))}</span>
+                    ${sizeLabel}
+                    <span>🔗 ${esc(hostOf(it.url))}</span>
+                  </div>
                 </div>
               </div>
-              <div class="menu-wrap">
-                <button class="icon-btn item-menu-btn" type="button" title="Menu">⋮</button>
-                <div class="menu">
-                  <button type="button" class="play-menu-btn">Putar di halaman</button>
-                  <button type="button" class="reload-menu-btn">Muat ulang frame</button>
-                  <button type="button" class="copy-item-btn" data-url="${esc(it.url)}">Salin link</button>
+              <div class="item-actions">
+                <button class="chip-btn toggle-preview-btn" type="button">👁 Preview</button>
+                <a class="chip-btn" href="${esc(it.url)}" download target="_blank" rel="noopener">⬇ Download</a>
+                <div class="menu-wrap">
+                  <button class="icon-btn item-menu-btn" type="button" title="Menu">⋮</button>
+                  <div class="menu">
+                    <button type="button" class="play-menu-btn">Putar di halaman</button>
+                    <button type="button" class="reload-menu-btn">Muat ulang stream</button>
+                    <button type="button" class="copy-item-btn" data-url="${esc(it.url)}">Salin link</button>
+                  </div>
                 </div>
               </div>
             </div>
-            ${playerHtml}
+
+            <div class="preview-wrap ${state.showPlayers ? "" : "hidden"}" data-preview-wrap>
+              <div class="video-frame">
+                <video
+                  src="${esc(withFrameHint(it.url))}"
+                  data-url="${esc(it.url)}"
+                  ${state.folderCover ? `poster="${esc(state.folderCover)}"` : ""}
+                  controls
+                  preload="metadata"
+                  playsinline
+                  referrerpolicy="no-referrer"
+                ></video>
+              </div>
+              <div class="stream-error" data-error-box>
+                <span>Frame/stream tidak bisa diputar di player ini.</span>
+                <button class="chip-btn reload-menu-btn" type="button">Coba lagi</button>
+              </div>
+            </div>
           </article>
         `;
       }).join("");
@@ -412,31 +376,26 @@
     });
 
     const itemsContainer = document.getElementById("itemsContainer");
-    itemsContainer.addEventListener("loadeddata", (e) => {
-      if (e.target.tagName === "VIDEO") captureFrameToPoster(e.target);
-    }, true);
-
     itemsContainer.addEventListener("play", (e) => {
       if (e.target.tagName === "VIDEO") {
         document.querySelectorAll("#itemsContainer video").forEach((v) => {
           if (v !== e.target) v.pause();
         });
-        const overlay = e.target.parentElement?.querySelector("[data-overlay]");
-        if (overlay) overlay.classList.add("hidden");
       }
     }, true);
 
     itemsContainer.addEventListener("error", (e) => {
       if (e.target.tagName === "VIDEO") {
-        const overlay = e.target.parentElement?.querySelector("[data-overlay]");
-        if (overlay) overlay.classList.remove("hidden");
+        const errBox = e.target.closest("[data-preview-wrap]")?.querySelector("[data-error-box]");
+        if (errBox) errBox.classList.add("show");
       }
     }, true);
 
     itemsContainer.addEventListener("click", async (e) => {
-      const playInline = e.target.closest("[data-play-inline]");
-      if (playInline) {
-        playVideoInPage(playInline.closest("[data-video-box]"));
+      const toggleBtn = e.target.closest(".toggle-preview-btn");
+      if (toggleBtn) {
+        const wrap = toggleBtn.closest("article.card")?.querySelector("[data-preview-wrap]");
+        if (wrap) wrap.classList.toggle("hidden");
         return;
       }
 
@@ -451,7 +410,13 @@
       const playMenu = e.target.closest(".play-menu-btn");
       if (playMenu) {
         const card = playMenu.closest("article.card");
-        playVideoInPage(card?.querySelector("[data-video-box]"));
+        const wrap = card?.querySelector("[data-preview-wrap]");
+        const vid = wrap?.querySelector("video");
+        if (wrap) wrap.classList.remove("hidden");
+        if (vid) {
+          vid.play().catch(() => showToast("Ketuk tombol play pada video"));
+          vid.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
         return;
       }
 
@@ -459,10 +424,13 @@
       if (reloadMenu) {
         const card = reloadMenu.closest("article.card");
         const vid = card?.querySelector("video");
+        const errBox = card?.querySelector("[data-error-box]");
+        if (errBox) errBox.classList.remove("show");
         if (vid) {
-          vid.src = `${vid.dataset.url || ""}${vid.dataset.url?.includes("?") ? "&" : "?"}_r=${Date.now()}#t=0.1`;
+          const base = vid.dataset.url || "";
+          vid.src = `${base}${base.includes("?") ? "&" : "?"}_r=${Date.now()}#t=0.1`;
           vid.load();
-          showToast("Frame dimuat ulang");
+          showToast("Stream dimuat ulang");
         }
         return;
       }
