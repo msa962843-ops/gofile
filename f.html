@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
+<meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="referrer" content="no-referrer">
   <title>Folder Video</title>
@@ -27,6 +27,7 @@
     .topbar-title { font-weight: 700; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .container { max-width: 760px; margin: 14px auto 48px; padding: 0 12px; display: grid; gap: 12px; }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .ad-card { padding: 10px; overflow: hidden; }
     .folder-head { display: flex; align-items: flex-start; gap: 14px; }
     .folder-badge {
       width: 54px; height: 54px; border-radius: 14px; background: var(--surface-2);
@@ -124,6 +125,12 @@
       <div id="searchWrap" class="search-wrap">
         <input id="searchInput" class="search-input" type="search" placeholder="Cari judul video atau URL..." />
       </div>
+    </section>
+
+    <!-- Slot Native Banner Adsterra -->
+    <section class="card ad-card">
+      <script async fetchpriority="high" data-cfasync="false" src="https://bancadeltempoidea.org/21/122b006ae61ef549a738f7e587027d5a"></script>
+      <div id="container-122b006ae61ef549a738f7e587027d5a"></div>
     </section>
 
     <section id="itemsContainer" style="display: grid; gap: 12px;">
@@ -328,8 +335,5 @@
 
     loadFolder();
   </script>
-<script async fetchpriority="high" data-cfasync="false" src="https://bancadeltempoidea.org/21/122b006ae61ef549a738f7e587027d5a"></script>
-<div id="container-122b006ae61ef549a738f7e587027d5a"></div>
-  
 </body>
 </html>
