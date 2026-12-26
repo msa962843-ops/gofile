@@ -1,9 +1,8 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="referrer" content="no-referrer">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Folder Video</title>
   <style>
     :root {
@@ -25,9 +24,17 @@
     }
     .icon-btn:hover { background: var(--surface); border-color: var(--border); }
     .topbar-title { font-weight: 700; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .container { max-width: 760px; margin: 14px auto 48px; padding: 0 12px; display: grid; gap: 12px; }
+    .container { max-width: 780px; margin: 14px auto 48px; padding: 0 12px; display: grid; gap: 12px; }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
-    .ad-card { padding: 10px; overflow: hidden; }
+    .ad-card { padding: 10px; overflow: hidden; display: flex; justify-content: center; align-items: center; }
+    .banner-frame {
+      width: 728px;
+      max-width: 100%;
+      height: 90px;
+      border: 0;
+      display: block;
+      background: transparent;
+    }
     .folder-head { display: flex; align-items: flex-start; gap: 14px; }
     .folder-badge {
       width: 54px; height: 54px; border-radius: 14px; background: var(--surface-2);
@@ -42,14 +49,6 @@
       background: var(--surface-2); color: #cbd5e1; font-size: 0.8rem;
     }
     .card-actions { display: flex; gap: 4px; }
-    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; }
-    .toolbar-right { display: flex; align-items: center; gap: 4px; }
-    .search-wrap { display: none; padding: 0 12px 12px; }
-    .search-wrap.open { display: block; }
-    .search-input {
-      width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--bg); color: var(--text); outline: none;
-    }
     .item-top { display: flex; align-items: flex-start; gap: 10px; }
     .check { width: 20px; height: 20px; margin-top: 6px; accent-color: var(--blue); cursor: pointer; flex: 0 0 auto; }
     .file-icon {
@@ -107,24 +106,15 @@
           <div id="folderMenu" class="menu">
             <button type="button" data-action="copy-folder">Salin link folder</button>
             <button type="button" data-action="toggle-players">Toggle semua player</button>
+            <button type="button" data-action="refresh">Muat ulang</button>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="card" style="padding: 0;">
-      <div class="toolbar">
-        <input id="selectAll" class="check" style="margin: 0;" type="checkbox" title="Pilih semua" />
-        <div class="toolbar-right">
-          <button id="searchBtn" class="icon-btn" type="button" title="Cari">🔍</button>
-          <button id="playerToggleBtn" class="icon-btn" type="button" title="Tampilkan/sembunyikan player">🎬</button>
-          <button id="sortBtn" class="icon-btn" type="button" title="Urutkan">⇅</button>
-          <button id="refreshBtn" class="icon-btn" type="button" title="Muat ulang">↻</button>
-        </div>
-      </div>
-      <div id="searchWrap" class="search-wrap">
-        <input id="searchInput" class="search-input" type="search" placeholder="Cari judul video atau URL..." />
-      </div>
+    <!-- Pengganti Toolbar: Banner Adsterra 728x90 -->
+    <section class="card ad-card" aria-label="Iklan">
+      <iframe id="banner728Frame" class="banner-frame" scrolling="no" referrerpolicy="no-referrer-when-downgrade"></iframe>
     </section>
 
     <section id="itemsContainer" style="display: grid; gap: 12px;">
@@ -132,7 +122,7 @@
     </section>
   </main>
 
-  <!-- Kartu iklan (dipindah ke sela setelah baris ke-2) -->
+  <!-- Native Banner (dipindah ke sela setelah baris ke-2) -->
   <section id="adSlotCard" class="card ad-card" style="display:none;">
     <div id="container-122b006ae61ef549a738f7e587027d5a"></div>
   </section>
@@ -140,17 +130,40 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const AD_SRC = "https://bancadeltempoidea.org/21/122b006ae61ef549a738f7e587027d5a";
-    let adScriptLoaded = false;
+    const NATIVE_AD_SRC = "https://bancadeltempoidea.org/21/122b006ae61ef549a738f7e587027d5a";
+    const BANNER_728_SRC = "https://bancadeltempoidea.org/22/64e783bd557c30cbf66293b5c5fda05f";
+    let nativeAdLoaded = false;
 
-    function ensureAdScript() {
-      if (adScriptLoaded) return;
-      adScriptLoaded = true;
+    function mountBanner728() {
+      const frame = document.getElementById("banner728Frame");
+      if (!frame || frame.dataset.loaded) return;
+      frame.dataset.loaded = "1";
+      const doc = frame.contentDocument;
+      if (!doc) return;
+      doc.open();
+      doc.write(`<!DOCTYPE html><html><head><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;display:flex;justify-content:center;align-items:center;}</style></head><body>
+        <script>
+          atOptions = {
+            'key' : '64e783bd557c30cbf66293b5c5fda05f',
+            'format' : 'iframe',
+            'height' : 90,
+            'width' : 728,
+            'params' : {}
+          };
+        <\/script>
+        <script data-cfasync="false" src="${BANNER_728_SRC}"><\/script>
+      </body></html>`);
+      doc.close();
+    }
+
+    function ensureNativeAdScript() {
+      if (nativeAdLoaded) return;
+      nativeAdLoaded = true;
       const s = document.createElement("script");
       s.async = true;
       s.fetchPriority = "high";
       s.setAttribute("data-cfasync", "false");
-      s.src = AD_SRC;
+      s.src = NATIVE_AD_SRC;
       document.body.appendChild(s);
     }
 
@@ -161,7 +174,7 @@
     const match = location.pathname.match(/^\/f\/([^/?#]+)/i);
     const slug = match ? decodeURIComponent(match[1]).trim() : "";
 
-    const state = { items: [], query: "", sortAsc: true, showPlayers: true, selected: new Set() };
+    const state = { items: [], showPlayers: true, selected: new Set() };
     const toastEl = document.getElementById("toast");
     const showToast = (msg) => {
       toastEl.textContent = msg;
@@ -190,14 +203,14 @@
         document.body.appendChild(adCard);
         return;
       }
-      adCard.style.display = "block";
-      const targetIndex = Math.min(2, cards.length); // setelah baris ke-2 (indeks 1)
+      adCard.style.display = "flex";
+      const targetIndex = Math.min(2, cards.length);
       if (targetIndex < cards.length) {
         container.insertBefore(adCard, cards[targetIndex]);
       } else {
         container.appendChild(adCard);
       }
-      ensureAdScript();
+      ensureNativeAdScript();
     }
 
     function renderItems() {
@@ -207,17 +220,13 @@
         document.body.appendChild(adCard);
       }
 
-      const q = state.query.toLowerCase();
-      let list = state.items.filter((it) => !q || it.title.toLowerCase().includes(q) || it.url.toLowerCase().includes(q));
-      list = [...list].sort((a, b) => state.sortAsc ? a.title.localeCompare(b.title) : b.title.localeCompare(a.title));
-
-      if (!list.length) {
-        container.innerHTML = `<div class="card empty">Tidak ada video yang cocok.</div>`;
+      if (!state.items.length) {
+        container.innerHTML = `<div class="card empty">Belum ada video di folder ini.</div>`;
         adCard.style.display = "none";
         return;
       }
 
-      container.innerHTML = list.map((it) => {
+      container.innerHTML = state.items.map((it) => {
         const checked = state.selected.has(it.id) ? "checked" : "";
         const playerHtml = state.showPlayers
           ? `<div class="video-box"><video src="${esc(it.url)}" controls preload="metadata" playsinline></video></div>`
@@ -302,39 +311,11 @@
       } else if (act === "toggle-players") {
         state.showPlayers = !state.showPlayers;
         renderItems();
+      } else if (act === "refresh") {
+        loadFolder();
+        showToast("Dimuat ulang");
       }
       folderMenu.classList.remove("open");
-    });
-
-    const searchWrap = document.getElementById("searchWrap");
-    const searchInput = document.getElementById("searchInput");
-    document.getElementById("searchBtn").addEventListener("click", () => {
-      searchWrap.classList.toggle("open");
-      if (searchWrap.classList.contains("open")) searchInput.focus();
-    });
-    searchInput.addEventListener("input", () => {
-      state.query = searchInput.value.trim();
-      renderItems();
-    });
-
-    document.getElementById("playerToggleBtn").addEventListener("click", () => {
-      state.showPlayers = !state.showPlayers;
-      renderItems();
-      showToast(state.showPlayers ? "Player ditampilkan" : "Player disembunyikan");
-    });
-    document.getElementById("sortBtn").addEventListener("click", () => {
-      state.sortAsc = !state.sortAsc;
-      renderItems();
-      showToast(state.sortAsc ? "Urut A–Z" : "Urut Z–A");
-    });
-    document.getElementById("refreshBtn").addEventListener("click", () => {
-      loadFolder();
-      showToast("Dimuat ulang");
-    });
-    document.getElementById("selectAll").addEventListener("change", (e) => {
-      state.selected.clear();
-      if (e.target.checked) state.items.forEach((it) => state.selected.add(it.id));
-      renderItems();
     });
 
     const itemsContainer = document.getElementById("itemsContainer");
@@ -372,6 +353,7 @@
       document.querySelectorAll(".menu.open").forEach((m) => m.classList.remove("open"));
     });
 
+    mountBanner728();
     loadFolder();
   </script>
 </body>
