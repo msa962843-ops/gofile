@@ -32,7 +32,7 @@ export async function onRequestGet({ request, env, params }) {
   const title = folder?.title || "Daftar Video";
   const desc = folder?.description || "Kumpulan video siap diputar.";
   const coverUrl = folder?.cover_url || "";
-  const cardType = coverUrl ? "summary_large_image" : "summary";
+  const cardType = coverUrl ? "summary";
 
   const metaTags = [
     `<meta property="og:type" content="website" />`,
