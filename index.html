@@ -1,38 +1,172 @@
-<div class="card">
-  <h2 style="font-size:1.1rem; margin:0 0 10px;">Buat Daftar Video Sekaligus (/f/slug)</h2>
-  <input id="folderTitle" type="text" placeholder="Nama daftar / folder (misal: Koleksi Episode 1)" style="width:100%; padding:10px; margin-bottom:10px; border-radius:8px; border:1px solid #394d70; background:#0b1120; color:#fff;" />
-  <textarea id="folderBulkInput" rows="6" style="width:100%; padding:10px; border-radius:8px; border:1px solid #394d70; background:#0b1120; color:#fff;" placeholder="Judul | https://link1.mp4&#10;https://link2.mp4"></textarea>
-  <button id="createFolderBtn" type="button" style="margin-top:10px; padding:10px 14px; border:0; border-radius:8px; background:#059669; color:#fff; font-weight:600; cursor:pointer;">Simpan Jadi Daftar Video</button>
-  <div id="folderMsg" class="msg"></div>
-</div>
-
-<script>
-  document.getElementById("createFolderBtn").addEventListener("click", async () => {
-    const title = document.getElementById("folderTitle").value.trim() || "Daftar Video";
-    const raw = document.getElementById("folderBulkInput").value.trim();
-    const msg = document.getElementById("folderMsg");
-    if (!raw) return;
-
-    const items = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map((line, i) => {
-      if (line.includes("|")) {
-        const [t, ...rest] = line.split("|");
-        return { title: t.trim() || `Video ${i + 1}`, url: rest.join("|").trim() };
-      }
-      return { title: `Video ${i + 1}`, url: line };
-    });
-
-    msg.textContent = "Membuat daftar...";
-    const res = await fetch("/api/folders", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, items })
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      msg.textContent = data.error || "Gagal membuat daftar.";
-      return;
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gofile D1 — Daftar Video</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body { max-width: 880px; margin: 28px auto; padding: 0 16px; background: #0b1120; color: #e2e8f0; }
+    .card { background: #162033; border: 1px solid #2b3b57; border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+    h1 { font-size: 1.4rem; margin: 0 0 6px; }
+    h2 { font-size: 1.1rem; margin: 0 0 10px; }
+    .muted { color: #94a3b8; font-size: 0.9rem; margin: 0 0 14px; }
+    input, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      border: 1px solid #394d70;
+      background: #0b1120;
+      color: #fff;
     }
-    const full = `${location.origin}${data.folder_path}`;
-    msg.innerHTML = `Daftar siap (${data.count} video): <a class="link" href="${data.folder_path}" target="_blank">${full}</a>`;
-  });
-</script>
+    button {
+      padding: 10px 14px;
+      border: 0;
+      border-radius: 8px;
+      background: #059669;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .msg { margin-top: 10px; font-size: 0.9rem; color: #93c5fd; min-height: 1.2em; word-break: break-all; }
+    .link { color: #60a5fa; text-decoration: none; }
+    .link:hover { text-decoration: underline; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #26354f; }
+    .row:last-child { border-bottom: 0; }
+    .badge { font-size: 0.82rem; color: #cbd5e1; background: #22324d; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Gofile D1 — Bulk Video Folder</h1>
+    <p class="muted">Simpan banyak link video sekaligus menjadi satu halaman daftar mirip folder Gofile (tanpa R2).</p>
+
+    <h2>Buat Daftar Video Sekaligus (/f/slug)</h2>
+    <input id="folderTitle" type="text" placeholder="Nama daftar / folder (misal: Koleksi Episode 1)" />
+    <textarea id="folderBulkInput" rows="6" placeholder="Judul | https://link1.mp4&#10;https://link2.mp4"></textarea>
+    <button id="createFolderBtn" type="button">Simpan Jadi Daftar Video</button>
+    <div id="folderMsg" class="msg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Daftar Terbaru</h2>
+    <div id="folderList" class="muted">Memuat daftar...</div>
+  </div>
+
+  <script>
+    (() => {
+      const btn = document.getElementById("createFolderBtn");
+      const titleInput = document.getElementById("folderTitle");
+      const bulkInput = document.getElementById("folderBulkInput");
+      const msg = document.getElementById("folderMsg");
+      const folderList = document.getElementById("folderList");
+
+      const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+
+      const isHttpUrl = (raw) => {
+        try {
+          const u = new URL(raw);
+          return u.protocol === "https:" || u.protocol === "http:";
+        } catch {
+          return false;
+        }
+      };
+
+      async function loadFolders() {
+        try {
+          const res = await fetch("/api/folders");
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            folderList.textContent = data.error || "Gagal memuat daftar.";
+            return;
+          }
+          const rows = Array.isArray(data) ? data : (data.folders || []);
+          if (!rows.length) {
+            folderList.textContent = "Belum ada daftar folder.";
+            return;
+          }
+          folderList.innerHTML = rows.map((f) => {
+            const path = `/f/${encodeURIComponent(f.slug)}`;
+            return `
+              <div class="row">
+                <div style="min-width:0;">
+                  <a class="link" href="${esc(path)}" target="_blank" rel="noopener"><strong>${esc(f.title)}</strong></a>
+                  <div class="muted" style="margin:2px 0 0; word-break:break-all;">${esc(location.origin + path)}</div>
+                </div>
+                <span class="badge">${Number(f.total_videos || 0)} video • ${Number(f.views || 0)} views</span>
+              </div>
+            `;
+          }).join("");
+        } catch {
+          folderList.textContent = "Kesalahan jaringan saat memuat daftar.";
+        }
+      }
+
+      btn.addEventListener("click", async () => {
+        const title = titleInput.value.trim() || "Daftar Video";
+        const raw = bulkInput.value.trim();
+
+        if (!raw) {
+          msg.textContent = "Masukkan minimal 1 link video terlebih dahulu.";
+          return;
+        }
+
+        const items = raw
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .map((line, i) => {
+            if (line.includes("|")) {
+              const [t, ...rest] = line.split("|");
+              return { title: t.trim() || `Video ${i + 1}`, url: rest.join("|").trim() };
+            }
+            return { title: `Video ${i + 1}`, url: line };
+          })
+          .filter((it) => isHttpUrl(it.url));
+
+        if (!items.length) {
+          msg.textContent = "Tidak ada URL http(s) yang valid.";
+          return;
+        }
+
+        btn.disabled = true;
+        msg.textContent = `Membuat daftar (${items.length} video)...`;
+
+        try {
+          const res = await fetch("/api/folders", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ title, items })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            msg.textContent = data.error || "Gagal membuat daftar.";
+            return;
+          }
+
+          const folderPath = data.folder_path || (data.folder_slug ? `/f/${encodeURIComponent(data.folder_slug)}` : "");
+          if (!folderPath) {
+            msg.textContent = "Tersimpan, tetapi folder_path tidak dikembalikan oleh API.";
+            return;
+          }
+
+          const full = `${location.origin}${folderPath}`;
+          msg.innerHTML = `Daftar siap (${Number(data.count || items.length)} video): <a class="link" href="${esc(folderPath)}" target="_blank" rel="noopener">${esc(full)}</a>`;
+          bulkInput.value = "";
+          loadFolders();
+        } catch {
+          msg.textContent = "Terjadi kesalahan jaringan saat menyimpan daftar.";
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      loadFolders();
+    })();
+  </script>
+</body>
+</html>
