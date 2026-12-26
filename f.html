@@ -21,7 +21,7 @@
     .icon-btn {
       width: 36px; height: 36px; border-radius: 10px; border: 1px solid transparent;
       background: transparent; color: var(--text); display: grid; place-items: center;
-      cursor: pointer; font-size: 18px; text-decoration: none;
+      cursor: pointer; font-size: 18px; text-decoration: none; flex: 0 0 auto;
     }
     .icon-btn:hover { background: var(--surface); border-color: var(--border); }
     .topbar-title { font-weight: 700; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -37,36 +37,42 @@
       border: 1px solid var(--border); display: grid; place-items: center; font-size: 26px; flex: 0 0 auto;
     }
     .folder-info { flex: 1; min-width: 0; }
-    .folder-name { font-size: 1.15rem; font-weight: 700; margin: 0 0 6px; word-break: break-word; }
+    .folder-name { font-size: 1.15rem; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
     .meta-line { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.86rem; margin: 3px 0; }
     .pill {
       display: inline-flex; align-items: center; gap: 6px; margin-top: 8px;
       padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
       background: var(--surface-2); color: #cbd5e1; font-size: 0.8rem;
     }
-    .card-actions { display: flex; gap: 4px; }
+    .card-actions { display: flex; gap: 4px; flex: 0 0 auto; }
 
-    .item-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    .item-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
-    .check { width: 20px; height: 20px; accent-color: var(--blue); cursor: pointer; flex: 0 0 auto; }
+    .item-header {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    }
+    .item-left {
+      display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1 1 auto;
+    }
+    .check { width: 20px; height: 20px; margin-top: 6px; accent-color: var(--blue); cursor: pointer; flex: 0 0 auto; }
     .file-icon {
       width: 36px; height: 36px; border-radius: 10px;
       background: rgba(244, 63, 94, 0.14); border: 1px solid rgba(251, 113, 133, 0.35);
       color: #fb7185; display: grid; place-items: center; font-size: 16px; flex: 0 0 auto;
     }
-    .item-meta { min-width: 0; flex: 1; }
-    .item-title { font-weight: 700; font-size: 1rem; word-break: break-word; }
-    .item-sub { display: flex; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: 0.82rem; margin-top: 3px; }
+    .item-meta { min-width: 0; flex: 1 1 auto; }
+    .item-title { font-weight: 700; font-size: 1rem; overflow-wrap: anywhere; word-break: normal; }
+    .item-sub { display: flex; flex-wrap: wrap; gap: 8px 12px; color: var(--muted); font-size: 0.82rem; margin-top: 4px; }
+    .item-sub span { display: inline-flex; align-items: center; gap: 4px; }
 
-    .item-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .item-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
     .chip-btn {
       display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px;
       border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2);
       color: var(--text); font-size: 0.84rem; font-weight: 600; cursor: pointer; text-decoration: none;
+      white-space: nowrap;
     }
     .chip-btn:hover { border-color: #4b628f; background: #293754; }
 
-    .preview-wrap { margin-top: 14px; padding-left: 68px; }
+    .preview-wrap { margin-top: 14px; padding-left: 66px; }
     .preview-wrap.hidden { display: none; }
     .video-frame {
       position: relative; width: 100%; max-width: 440px; border-radius: 10px;
@@ -105,6 +111,9 @@
     .empty { text-align: center; color: var(--muted); padding: 20px; }
 
     @media (max-width: 640px) {
+      .item-header { flex-direction: column; align-items: stretch; }
+      .item-actions { padding-left: 30px; flex-wrap: wrap; }
+      .item-sub span { white-space: nowrap; }
       .preview-wrap { padding-left: 0; }
       .video-frame { max-width: 100%; }
     }
