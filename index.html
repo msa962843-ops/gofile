@@ -3,43 +3,52 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gofile D1</title>
+  <title>Gofile D1 — Buat Folder Video</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
-    body { max-width: 860px; margin: 28px auto; padding: 0 16px; background: #0b1120; color: #e2e8f0; }
-    .card { background: #162033; border: 1px solid #2b3b57; border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { max-width: 860px; margin: 28px auto; padding: 0 16px; background: #121826; color: #e6edf7; }
+    .card { background: #1b2436; border: 1px solid #2f3d59; border-radius: 14px; padding: 18px; margin-bottom: 18px; }
     h1 { font-size: 1.35rem; margin: 0 0 6px; }
     h2 { font-size: 1.1rem; margin: 0 0 10px; }
-    .muted { color: #94a3b8; font-size: 0.9rem; margin: 0 0 12px; }
+    .muted { color: #93a3bd; font-size: 0.9rem; margin: 0 0 12px; }
     input, textarea {
       width: 100%; padding: 10px 12px; margin-bottom: 10px;
-      border-radius: 8px; border: 1px solid #394d70; background: #0b1120; color: #fff;
+      border-radius: 10px; border: 1px solid #2f3d59; background: #121826; color: #fff;
+    }
+    .cover-preview {
+      display: none; width: 100%; max-height: 220px; object-fit: cover;
+      border-radius: 10px; margin-bottom: 10px; border: 1px solid #2f3d59; background: #0b1120;
     }
     button {
-      padding: 10px 14px; border: 0; border-radius: 8px;
+      padding: 10px 14px; border: 0; border-radius: 10px;
       background: #059669; color: #fff; font-weight: 600; cursor: pointer;
     }
     button:disabled { opacity: 0.6; cursor: not-allowed; }
     .msg { margin-top: 10px; font-size: 0.9rem; color: #93c5fd; word-break: break-all; }
     .link { color: #60a5fa; text-decoration: none; }
     .link:hover { text-decoration: underline; }
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #26354f; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #2a3752; }
     .row:last-child { border-bottom: 0; }
-    .badge { font-size: 0.82rem; color: #cbd5e1; background: #22324d; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+    .badge { font-size: 0.82rem; color: #cbd5e1; background: #222d44; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
   </style>
 </head>
 <body>
   <div class="card">
-    <h1>Buat Daftar Video</h1>
-    <p class="muted">Masukkan banyak link sekaligus untuk membuat 1 halaman daftar video (/f/slug).</p>
-    <input id="folderTitle" type="text" placeholder="Nama daftar (misal: Koleksi Episode 1)" />
+    <h1>Buat Folder Video (/f/slug)</h1>
+    <p class="muted">Atur judul, deskripsi, dan gambar thumbnail untuk preview Twitter/X, lalu tempel daftar link video.</p>
+
+    <input id="folderTitle" type="text" placeholder="Judul preview / nama folder (misal: Koleksi Episode 1)" />
+    <input id="folderDesc" type="text" placeholder="Deskripsi preview Twitter (opsional)" />
+    <input id="folderCover" type="url" placeholder="Link gambar preview / thumbnail (https://...jpg/png/webp)" />
+    <img id="coverPreview" class="cover-preview" alt="Preview gambar" />
+
     <textarea id="bulkInput" rows="6" placeholder="Judul | https://link1.mp4&#10;https://link2.mp4"></textarea>
-    <button id="createBtn" type="button">Simpan Jadi Daftar</button>
+    <button id="createBtn" type="button">Simpan Jadi Folder Video</button>
     <div id="msg" class="msg"></div>
   </div>
 
   <div class="card">
-    <h2>Daftar Terbaru</h2>
+    <h2>Folder Terbaru</h2>
     <div id="folderList" class="muted">Memuat...</div>
   </div>
 
@@ -59,20 +68,34 @@
 
     const btn = document.getElementById("createBtn");
     const titleEl = document.getElementById("folderTitle");
+    const descEl = document.getElementById("folderDesc");
+    const coverEl = document.getElementById("folderCover");
+    const coverPreview = document.getElementById("coverPreview");
     const bulkEl = document.getElementById("bulkInput");
     const msgEl = document.getElementById("msg");
     const listEl = document.getElementById("folderList");
+
+    coverEl.addEventListener("input", () => {
+      const val = coverEl.value.trim();
+      if (isHttpUrl(val)) {
+        coverPreview.src = val;
+        coverPreview.style.display = "block";
+      } else {
+        coverPreview.removeAttribute("src");
+        coverPreview.style.display = "none";
+      }
+    });
 
     async function loadFolders() {
       try {
         const res = await fetch("/api/folders");
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          listEl.textContent = data.error || "Gagal memuat daftar.";
+          listEl.textContent = data.error || "Gagal memuat folder.";
           return;
         }
         if (!Array.isArray(data) || !data.length) {
-          listEl.textContent = "Belum ada daftar.";
+          listEl.textContent = "Belum ada folder.";
           return;
         }
         listEl.innerHTML = data.map((f) => {
@@ -94,7 +117,10 @@
 
     btn.addEventListener("click", async () => {
       const title = titleEl.value.trim() || "Daftar Video";
+      const description = descEl.value.trim();
+      const cover_url = coverEl.value.trim();
       const raw = bulkEl.value.trim();
+
       if (!raw) {
         msgEl.textContent = "Masukkan minimal 1 link video.";
         return;
@@ -119,11 +145,11 @@
         const res = await fetch("/api/folders", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ title, items })
+          body: JSON.stringify({ title, description, cover_url, items })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          msgEl.textContent = data.error || "Gagal membuat daftar.";
+          msgEl.textContent = data.error || "Gagal membuat folder.";
           return;
         }
         const href = data.folder_url || `/f/${encodeURIComponent(data.folder_slug)}`;
