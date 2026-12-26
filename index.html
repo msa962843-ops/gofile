@@ -19,10 +19,12 @@
       display: none; width: 100%; max-height: 220px; object-fit: cover;
       border-radius: 10px; margin-bottom: 10px; border: 1px solid #2f3d59; background: #0b1120;
     }
+    .row-flex { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     button {
       padding: 10px 14px; border: 0; border-radius: 10px;
       background: #059669; color: #fff; font-weight: 600; cursor: pointer;
     }
+    button.secondary { background: #334155; }
     button:disabled { opacity: 0.6; cursor: not-allowed; }
     .msg { margin-top: 10px; font-size: 0.9rem; color: #93c5fd; word-break: break-all; }
     .link { color: #60a5fa; text-decoration: none; }
@@ -33,9 +35,24 @@
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>Buat Folder Video (/f/slug)</h1>
-    <p class="muted">Atur judul, deskripsi, dan gambar thumbnail untuk preview Twitter/X, lalu tempel daftar link video.</p>
+  <div id="authCard" class="card">
+    <h1>Mode Admin</h1>
+    <p class="muted">Hanya pemilik yang bisa membuat daftar video baru. Masukkan Admin Key untuk membuka form.</p>
+    <input id="adminKeyInput" type="password" placeholder="Masukkan ADMIN_KEY" autocomplete="current-password" />
+    <div class="row-flex">
+      <button id="unlockBtn" type="button">Buka Form Upload</button>
+    </div>
+    <div id="authMsg" class="msg"></div>
+  </div>
+
+  <div id="uploadCard" class="card" style="display:none;">
+    <div class="row" style="padding:0 0 12px; margin-bottom:12px; border-bottom:1px solid #2a3752;">
+      <div>
+        <h1 style="margin:0;">Buat Folder Video (/f/slug)</h1>
+        <div class="muted" style="margin:2px 0 0;">Terautentikasi sebagai admin</div>
+      </div>
+      <button id="logoutBtn" class="secondary" type="button">Kunci</button>
+    </div>
 
     <input id="folderTitle" type="text" placeholder="Judul preview / nama folder (misal: Koleksi Episode 1)" />
     <input id="folderDesc" type="text" placeholder="Deskripsi preview Twitter (opsional)" />
@@ -53,6 +70,7 @@
   </div>
 
   <script>
+    const STORAGE_KEY = "gofile_admin_key";
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[c]));
@@ -66,6 +84,12 @@
       }
     };
 
+    const authCard = document.getElementById("authCard");
+    const uploadCard = document.getElementById("uploadCard");
+    const adminKeyInput = document.getElementById("adminKeyInput");
+    const authMsg = document.getElementById("authMsg");
+    const logoutBtn = document.getElementById("logoutBtn");
+
     const btn = document.getElementById("createBtn");
     const titleEl = document.getElementById("folderTitle");
     const descEl = document.getElementById("folderDesc");
@@ -74,6 +98,34 @@
     const bulkEl = document.getElementById("bulkInput");
     const msgEl = document.getElementById("msg");
     const listEl = document.getElementById("folderList");
+
+    function getKey() {
+      return sessionStorage.getItem(STORAGE_KEY) || "";
+    }
+
+    function syncAuthUI() {
+      const hasKey = Boolean(getKey());
+      authCard.style.display = hasKey ? "none" : "block";
+      uploadCard.style.display = hasKey ? "block" : "none";
+    }
+
+    document.getElementById("unlockBtn").addEventListener("click", () => {
+      const key = adminKeyInput.value.trim();
+      if (!key) {
+        authMsg.textContent = "Admin Key wajib diisi.";
+        return;
+      }
+      sessionStorage.setItem(STORAGE_KEY, key);
+      adminKeyInput.value = "";
+      authMsg.textContent = "";
+      syncAuthUI();
+    });
+
+    logoutBtn.addEventListener("click", () => {
+      sessionStorage.removeItem(STORAGE_KEY);
+      msgEl.textContent = "";
+      syncAuthUI();
+    });
 
     coverEl.addEventListener("input", () => {
       const val = coverEl.value.trim();
@@ -116,6 +168,12 @@
     }
 
     btn.addEventListener("click", async () => {
+      const key = getKey();
+      if (!key) {
+        syncAuthUI();
+        return;
+      }
+
       const title = titleEl.value.trim() || "Daftar Video";
       const description = descEl.value.trim();
       const cover_url = coverEl.value.trim();
@@ -144,14 +202,25 @@
       try {
         const res = await fetch("/api/folders", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${key}`
+          },
           body: JSON.stringify({ title, description, cover_url, items })
         });
         const data = await res.json().catch(() => ({}));
+
+        if (res.status === 401) {
+          sessionStorage.removeItem(STORAGE_KEY);
+          syncAuthUI();
+          authMsg.textContent = "Admin Key salah. Coba lagi.";
+          return;
+        }
         if (!res.ok) {
           msgEl.textContent = data.error || "Gagal membuat folder.";
           return;
         }
+
         const href = data.folder_url || `/f/${encodeURIComponent(data.folder_slug)}`;
         msgEl.innerHTML = `Siap (${data.count} video): <a class="link" href="${esc(href)}">${esc(location.origin + href)}</a>`;
         bulkEl.value = "";
@@ -163,6 +232,7 @@
       }
     });
 
+    syncAuthUI();
     loadFolders();
   </script>
 </body>
