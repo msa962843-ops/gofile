@@ -3,35 +3,157 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Daftar Video</title>
+  <title>Folder Video</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
-    body { max-width: 900px; margin: 28px auto; padding: 0 16px; background: #0b1120; color: #e2e8f0; }
-    .card { background: #162033; border: 1px solid #2b3b57; border-radius: 12px; padding: 18px; margin-bottom: 18px; }
-    video { width: 100%; max-height: 480px; border-radius: 10px; background: #000; display: none; margin-top: 12px; }
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #26354f; }
-    .row:last-child { border-bottom: 0; }
-    .btn { padding: 7px 11px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; text-decoration: none; font-size: 0.85rem; }
-    .btn-green { background: #059669; }
-    .btn-gray { background: #334155; }
-    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
-    .muted { color: #94a3b8; font-size: 0.9rem; }
-    .toast { margin-top: 10px; font-size: 0.88rem; color: #34d399; min-height: 1.2em; }
+    :root {
+      --bg: #121826;
+      --surface: #1b2436;
+      --surface-2: #222d44;
+      --border: #2f3d59;
+      --text: #e6edf7;
+      --muted: #93a3bd;
+      --accent: #eab308;
+      --blue: #60a5fa;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px;
+      background: rgba(18, 24, 38, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 10px;
+      border: 1px solid transparent; background: transparent; color: var(--text);
+      display: grid; place-items: center; cursor: pointer; font-size: 18px; text-decoration: none;
+    }
+    .icon-btn:hover { background: var(--surface); border-color: var(--border); }
+    .topbar-title { font-weight: 700; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .container { max-width: 760px; margin: 14px auto 48px; padding: 0 12px; display: grid; gap: 12px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+
+    .folder-head { display: flex; align-items: flex-start; gap: 14px; }
+    .folder-badge {
+      width: 54px; height: 54px; border-radius: 14px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      display: grid; place-items: center; font-size: 26px; flex: 0 0 auto;
+    }
+    .folder-info { flex: 1; min-width: 0; }
+    .folder-name { font-size: 1.15rem; font-weight: 700; margin: 0 0 6px; word-break: break-word; }
+    .meta-line { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.86rem; margin: 3px 0; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; margin-top: 8px;
+      padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface-2); color: #cbd5e1; font-size: 0.8rem;
+    }
+    .card-actions { display: flex; gap: 4px; }
+
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; }
+    .toolbar-right { display: flex; align-items: center; gap: 4px; }
+    .search-wrap { display: none; padding: 0 12px 12px; }
+    .search-wrap.open { display: block; }
+    .search-input {
+      width: 100%; padding: 9px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text); outline: none;
+    }
+
+    .item-top { display: flex; align-items: flex-start; gap: 10px; }
+    .check { width: 20px; height: 20px; margin-top: 6px; accent-color: var(--blue); cursor: pointer; flex: 0 0 auto; }
+    .file-icon {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: rgba(139, 92, 246, 0.16); color: #c4b5fd;
+      display: grid; place-items: center; font-size: 16px; flex: 0 0 auto;
+    }
+    .item-meta { flex: 1; min-width: 0; }
+    .item-title { font-weight: 600; font-size: 0.98rem; word-break: break-word; }
+    .item-sub { display: flex; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 0.82rem; margin-top: 4px; }
+
+    .video-box {
+      margin-top: 12px; border-radius: 12px; overflow: hidden;
+      background: #000; border: 1px solid var(--border);
+    }
+    .video-box video {
+      display: block; width: 100%; max-height: 460px; object-fit: contain; background: #000;
+    }
+    .video-box.hidden { display: none; }
+
+    .menu-wrap { position: relative; }
+    .menu {
+      position: absolute; right: 0; top: 40px; min-width: 170px;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 6px; display: none; z-index: 30; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+    .menu.open { display: block; }
+    .menu button, .menu a {
+      display: block; width: 100%; text-align: left; padding: 8px 10px;
+      border: 0; border-radius: 8px; background: transparent; color: var(--text);
+      font-size: 0.88rem; text-decoration: none; cursor: pointer;
+    }
+    .menu button:hover, .menu a:hover { background: rgba(255, 255, 255, 0.08); }
+
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #e2e8f0; border: 1px solid var(--border);
+      padding: 9px 14px; border-radius: 999px; font-size: 0.86rem;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 50;
+    }
+    .toast.show { opacity: 1; }
+    .empty { text-align: center; color: var(--muted); padding: 20px; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <a class="btn btn-gray" href="/">← Buat Daftar Baru</a>
-    <h1 id="folderTitle" style="font-size:1.4rem; margin:12px 0 4px;">Memuat...</h1>
-    <div id="folderMeta" class="muted"></div>
-    <div id="nowPlaying" style="margin-top:10px; font-weight:600; color:#93c5fd;"></div>
-    <video id="player" controls playsinline></video>
-    <div id="toast" class="toast"></div>
-  </div>
+  <header class="topbar">
+    <a class="icon-btn" href="/" title="Kembali ke daftar">☰</a>
+    <div id="topTitle" class="topbar-title">Memuat...</div>
+  </header>
 
-  <div class="card">
-    <div id="videoList" class="muted">Memuat video...</div>
-  </div>
+  <main class="container">
+    <section class="card">
+      <div class="folder-head">
+        <div class="folder-badge" style="color: var(--accent);">📁</div>
+        <div class="folder-info">
+          <h1 id="folderTitle" class="folder-name">Memuat...</h1>
+          <div id="folderDate" class="meta-line">📅 -</div>
+          <div id="folderCount" class="meta-line">🎬 0 videos • 0 views</div>
+          <div class="pill">🌐 public</div>
+        </div>
+        <div class="card-actions menu-wrap">
+          <button id="copyFolderBtn" class="icon-btn" type="button" title="Salin link folder">⬇</button>
+          <button id="folderMenuBtn" class="icon-btn" type="button" title="Opsi">⋮</button>
+          <div id="folderMenu" class="menu">
+            <button type="button" data-action="copy-folder">Salin link folder</button>
+            <button type="button" data-action="toggle-players">Toggle semua player</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="padding: 0;">
+      <div class="toolbar">
+        <input id="selectAll" class="check" style="margin: 0;" type="checkbox" title="Pilih semua" />
+        <div class="toolbar-right">
+          <button id="searchBtn" class="icon-btn" type="button" title="Cari">🔍</button>
+          <button id="playerToggleBtn" class="icon-btn" type="button" title="Tampilkan/sembunyikan player">🎬</button>
+          <button id="sortBtn" class="icon-btn" type="button" title="Urutkan">⇅</button>
+          <button id="refreshBtn" class="icon-btn" type="button" title="Muat ulang">↻</button>
+        </div>
+      </div>
+      <div id="searchWrap" class="search-wrap">
+        <input id="searchInput" class="search-input" type="search" placeholder="Cari judul video atau URL..." />
+      </div>
+    </section>
+
+    <section id="itemsContainer" style="display: grid; gap: 12px;">
+      <div class="card empty">Memuat video...</div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
 
   <script>
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
@@ -41,82 +163,212 @@
     const match = location.pathname.match(/^\/f\/([^/?#]+)/i);
     const slug = match ? decodeURIComponent(match[1]).trim() : "";
 
-    const titleEl = document.getElementById("folderTitle");
-    const metaEl = document.getElementById("folderMeta");
-    const player = document.getElementById("player");
-    const nowPlaying = document.getElementById("nowPlaying");
-    const videoList = document.getElementById("videoList");
-    const toast = document.getElementById("toast");
+    const state = {
+      items: [],
+      query: "",
+      sortAsc: true,
+      showPlayers: true,
+      selected: new Set()
+    };
 
-    function showToast(t) {
-      toast.textContent = t;
+    const toastEl = document.getElementById("toast");
+    const showToast = (msg) => {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => { toast.textContent = ""; }, 2000);
+      showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2000);
+    };
+
+    const fmtDate = (raw) => {
+      if (!raw) return "-";
+      const d = new Date(raw.replace(" ", "T") + (raw.includes("Z") ? "" : "Z"));
+      return Number.isNaN(d.getTime())
+        ? raw
+        : d.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+    };
+
+    const hostOf = (raw) => {
+      try { return new URL(raw).hostname; } catch { return raw; }
+    };
+
+    function pauseOtherVideos(activeVideo) {
+      document.querySelectorAll("#itemsContainer video").forEach((v) => {
+        if (v !== activeVideo) v.pause();
+      });
     }
 
-    videoList.addEventListener("click", async (e) => {
-      const playBtn = e.target.closest("[data-play]");
-      if (playBtn) {
-        nowPlaying.textContent = `Memutar: ${playBtn.dataset.title}`;
-        player.src = playBtn.dataset.url;
-        player.style.display = "block";
-        player.play().catch(() => {});
-        player.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        return;
-      }
-      const copyBtn = e.target.closest("[data-copy]");
-      if (copyBtn) {
-        try {
-          await navigator.clipboard.writeText(copyBtn.dataset.copy);
-          showToast("Link tersalin!");
-        } catch {
-          showToast("Gagal menyalin.");
-        }
-      }
-    });
+    function renderItems() {
+      const container = document.getElementById("itemsContainer");
+      const q = state.query.toLowerCase();
 
-    (async () => {
-      if (!slug) {
-        titleEl.textContent = "Slug daftar tidak valid.";
-        videoList.textContent = "Gunakan format /f/<slug>.";
+      let list = state.items.filter((it) =>
+        !q || it.title.toLowerCase().includes(q) || it.url.toLowerCase().includes(q)
+      );
+
+      list = [...list].sort((a, b) =>
+        state.sortAsc ? a.title.localeCompare(b.title) : b.title.localeCompare(a.title)
+      );
+
+      if (!list.length) {
+        container.innerHTML = `<div class="card empty">Tidak ada video yang cocok.</div>`;
         return;
       }
+
+      container.innerHTML = list.map((it) => {
+        const checked = state.selected.has(it.id) ? "checked" : "";
+        const playerHtml = state.showPlayers
+          ? `<div class="video-box"><video src="${esc(it.url)}" controls preload="metadata" playsinline></video></div>`
+          : "";
+
+        return `
+          <article class="card" data-id="${it.id}">
+            <div class="item-top">
+              <input class="check item-check" type="checkbox" data-id="${it.id}" ${checked} />
+              <div class="file-icon">🎬</div>
+              <div class="item-meta">
+                <div class="item-title">${esc(it.title)}</div>
+                <div class="item-sub">
+                  <span>📅 ${esc(fmtDate(it.created_at))}</span>
+                  <span>🔗 ${esc(hostOf(it.url))}</span>
+                </div>
+              </div>
+              <div class="menu-wrap">
+                <button class="icon-btn item-menu-btn" type="button" title="Menu">⋮</button>
+                <div class="menu">
+                  <a href="${esc(it.url)}" target="_blank" rel="noopener">Buka link video</a>
+                  <button type="button" class="copy-item-btn" data-url="${esc(it.url)}">Salin link</button>
+                </div>
+              </div>
+            </div>
+            ${playerHtml}
+          </article>
+        `;
+      }).join("");
+    }
+
+    async function loadFolder() {
+      if (!slug) {
+        document.getElementById("topTitle").textContent = "Slug tidak valid";
+        document.getElementById("folderTitle").textContent = "Slug daftar tidak valid.";
+        document.getElementById("itemsContainer").innerHTML = `<div class="card empty">Gunakan format /f/&lt;slug&gt;.</div>`;
+        return;
+      }
+
       try {
         const res = await fetch(`/api/folder?slug=${encodeURIComponent(slug)}`);
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          titleEl.textContent = data.error || "Folder tidak ditemukan.";
-          videoList.textContent = "";
+          document.getElementById("topTitle").textContent = "Tidak ditemukan";
+          document.getElementById("folderTitle").textContent = data.error || "Folder tidak ditemukan.";
+          document.getElementById("itemsContainer").innerHTML = `<div class="card empty">Cek kembali slug folder.</div>`;
           return;
         }
-        const videos = Array.isArray(data.videos) ? data.videos : [];
+
+        state.items = Array.isArray(data.videos) ? data.videos : [];
         document.title = data.title;
-        titleEl.textContent = data.title;
-        metaEl.textContent = `${videos.length} video • Views: ${Number(data.views || 0)}`;
+        document.getElementById("topTitle").textContent = data.title;
+        document.getElementById("folderTitle").textContent = data.title;
+        document.getElementById("folderDate").textContent = `📅 ${fmtDate(data.created_at)}`;
+        document.getElementById("folderCount").textContent = `🎬 ${state.items.length} videos • ${Number(data.views || 0)} views`;
 
-        if (!videos.length) {
-          videoList.textContent = "Belum ada video di folder ini.";
-          return;
-        }
-
-        videoList.innerHTML = videos.map((v, i) => `
-          <div class="row">
-            <div style="min-width:0;">
-              <div style="font-weight:600;">${i + 1}. ${esc(v.title)}</div>
-              <div class="muted" style="word-break:break-all;">${esc(v.url)}</div>
-            </div>
-            <div class="actions">
-              <button class="btn btn-green" type="button" data-play="1" data-title="${esc(v.title)}" data-url="${esc(v.url)}">Putar</button>
-              <a class="btn" href="${esc(v.url)}" target="_blank" rel="noopener">Buka</a>
-              <button class="btn btn-gray" type="button" data-copy="${esc(v.url)}">Salin</button>
-            </div>
-          </div>
-        `).join("");
+        renderItems();
       } catch {
-        titleEl.textContent = "Gagal memuat folder.";
-        videoList.textContent = "Kesalahan jaringan.";
+        document.getElementById("folderTitle").textContent = "Gagal memuat folder.";
+        document.getElementById("itemsContainer").innerHTML = `<div class="card empty">Kesalahan jaringan.</div>`;
       }
-    })();
+    }
+
+    document.getElementById("copyFolderBtn").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(location.href).catch(() => {});
+      showToast("Link folder tersalin");
+    });
+
+    const folderMenu = document.getElementById("folderMenu");
+    document.getElementById("folderMenuBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      folderMenu.classList.toggle("open");
+    });
+
+    folderMenu.addEventListener("click", async (e) => {
+      const act = e.target.dataset.action;
+      if (act === "copy-folder") {
+        await navigator.clipboard.writeText(location.href).catch(() => {});
+        showToast("Link folder tersalin");
+      } else if (act === "toggle-players") {
+        state.showPlayers = !state.showPlayers;
+        renderItems();
+      }
+      folderMenu.classList.remove("open");
+    });
+
+    const searchWrap = document.getElementById("searchWrap");
+    const searchInput = document.getElementById("searchInput");
+    document.getElementById("searchBtn").addEventListener("click", () => {
+      searchWrap.classList.toggle("open");
+      if (searchWrap.classList.contains("open")) searchInput.focus();
+    });
+    searchInput.addEventListener("input", () => {
+      state.query = searchInput.value.trim();
+      renderItems();
+    });
+
+    document.getElementById("playerToggleBtn").addEventListener("click", () => {
+      state.showPlayers = !state.showPlayers;
+      renderItems();
+      showToast(state.showPlayers ? "Player ditampilkan" : "Player disembunyikan");
+    });
+
+    document.getElementById("sortBtn").addEventListener("click", () => {
+      state.sortAsc = !state.sortAsc;
+      renderItems();
+      showToast(state.sortAsc ? "Urut A–Z" : "Urut Z–A");
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", () => {
+      loadFolder();
+      showToast("Dimuat ulang");
+    });
+
+    document.getElementById("selectAll").addEventListener("change", (e) => {
+      state.selected.clear();
+      if (e.target.checked) state.items.forEach((it) => state.selected.add(it.id));
+      renderItems();
+    });
+
+    const itemsContainer = document.getElementById("itemsContainer");
+    itemsContainer.addEventListener("play", (e) => {
+      if (e.target.tagName === "VIDEO") pauseOtherVideos(e.target);
+    }, true);
+
+    itemsContainer.addEventListener("click", async (e) => {
+      const menuBtn = e.target.closest(".item-menu-btn");
+      if (menuBtn) {
+        e.stopPropagation();
+        document.querySelectorAll(".menu.open").forEach((m) => m.classList.remove("open"));
+        menuBtn.nextElementSibling.classList.toggle("open");
+        return;
+      }
+
+      const copyBtn = e.target.closest(".copy-item-btn");
+      if (copyBtn) {
+        await navigator.clipboard.writeText(copyBtn.dataset.url).catch(() => {});
+        showToast("Link video tersalin");
+        return;
+      }
+
+      const chk = e.target.closest(".item-check");
+      if (chk) {
+        const id = Number(chk.dataset.id);
+        if (chk.checked) state.selected.add(id);
+        else state.selected.delete(id);
+      }
+    });
+
+    document.addEventListener("click", () => {
+      document.querySelectorAll(".menu.open").forEach((m) => m.classList.remove("open"));
+    });
+
+    loadFolder();
   </script>
 </body>
 </html>
