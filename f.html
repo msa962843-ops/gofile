@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daftar Video</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body { max-width: 900px; margin: 28px auto; padding: 0 16px; background: #0b1120; color: #e2e8f0; }
+    .card { background: #162033; border: 1px solid #2b3b57; border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+    video { width: 100%; max-height: 480px; border-radius: 10px; background: #000; display: none; margin-top: 12px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #26354f; }
+    .row:last-child { border-bottom: 0; }
+    .btn { padding: 7px 11px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; text-decoration: none; font-size: 0.85rem; }
+    .btn-green { background: #059669; }
+    .btn-gray { background: #334155; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .muted { color: #94a3b8; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <a class="btn btn-gray" href="/">← Buat Daftar Baru</a>
+    <h1 id="folderTitle" style="font-size:1.4rem; margin:12px 0 4px;">Memuat daftar...</h1>
+    <div id="folderMeta" class="muted"></div>
+    <div id="nowPlaying" style="margin-top:10px; font-weight:600; color:#93c5fd;"></div>
+    <video id="player" controls playsinline></video>
+  </div>
+
+  <div class="card">
+    <div id="videoList">Memuat video...</div>
+  </div>
+
+  <script>
+    const parts = location.pathname.split("/").filter(Boolean);
+    const slug = parts[0] === "f" ? parts[1] : new URLSearchParams(location.search).get("slug");
+    const player = document.getElementById("player");
+    const nowPlaying = document.getElementById("nowPlaying");
+    const videoList = document.getElementById("videoList");
+
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+
+    window.playItem = (title, url) => {
+      nowPlaying.textContent = `Memutar: ${title}`;
+      player.src = url;
+      player.style.display = "block";
+      player.play().catch(() => {});
+      player.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+
+    window.copyUrl = async (url) => {
+      await navigator.clipboard.writeText(url);
+      alert("Link tersalin!");
+    };
+
+    (async () => {
+      if (!slug) {
+        document.getElementById("folderTitle").textContent = "Slug daftar tidak valid.";
+        return;
+      }
+
+      const res = await fetch(`/api/folder?slug=${encodeURIComponent(slug)}`);
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById("folderTitle").textContent = data.error || "Daftar tidak ditemukan.";
+        return;
+      }
+
+      document.title = data.title;
+      document.getElementById("folderTitle").textContent = data.title;
+      document.getElementById("folderMeta").textContent = `${data.videos.length} video • Views: ${data.views}`;
+
+      if (!data.videos.length) {
+        videoList.innerHTML = `<p class="muted">Belum ada video di daftar ini.</p>`;
+        return;
+      }
+
+      videoList.innerHTML = data.videos.map((v, idx) => {
+        const shareUrl = `${location.origin}/v/${v.slug}`;
+        return `
+          <div class="row">
+            <div style="min-width:0;">
+              <div style="font-weight:600;">${idx + 1}. ${esc(v.title)}</div>
+              <div class="muted" style="word-break:break-all;">${esc(shareUrl)}</div>
+            </div>
+            <div class="actions">
+              <button class="btn btn-green" onclick="playItem('${esc(v.title)}', '${esc(v.url)}')">Putar</button>
+              <a class="btn" href="/v/${esc(v.slug)}" target="_blank">Halaman</a>
+              <button class="btn btn-gray" onclick="copyUrl('${esc(shareUrl)}')">Salin</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    })();
+  </script>
+</body>
+</html>
