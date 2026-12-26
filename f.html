@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
+  <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="referrer" content="no-referrer">
   <title>Folder Video</title>
@@ -127,20 +127,33 @@
       </div>
     </section>
 
-    <!-- Slot Native Banner Adsterra -->
-    <section class="card ad-card">
-      <script async fetchpriority="high" data-cfasync="false" src="https://bancadeltempoidea.org/21/122b006ae61ef549a738f7e587027d5a"></script>
-      <div id="container-122b006ae61ef549a738f7e587027d5a"></div>
-    </section>
-
     <section id="itemsContainer" style="display: grid; gap: 12px;">
       <div class="card empty">Memuat video...</div>
     </section>
   </main>
 
+  <!-- Kartu iklan (dipindah ke sela setelah baris ke-2) -->
+  <section id="adSlotCard" class="card ad-card" style="display:none;">
+    <div id="container-122b006ae61ef549a738f7e587027d5a"></div>
+  </section>
+
   <div id="toast" class="toast"></div>
 
   <script>
+    const AD_SRC = "https://bancadeltempoidea.org/21/122b006ae61ef549a738f7e587027d5a";
+    let adScriptLoaded = false;
+
+    function ensureAdScript() {
+      if (adScriptLoaded) return;
+      adScriptLoaded = true;
+      const s = document.createElement("script");
+      s.async = true;
+      s.fetchPriority = "high";
+      s.setAttribute("data-cfasync", "false");
+      s.src = AD_SRC;
+      document.body.appendChild(s);
+    }
+
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[c]));
@@ -169,14 +182,38 @@
       try { return new URL(raw).hostname; } catch { return raw; }
     };
 
+    function placeAdAfterRowTwo(container) {
+      const adCard = document.getElementById("adSlotCard");
+      const cards = Array.from(container.querySelectorAll("article.card"));
+      if (!cards.length) {
+        adCard.style.display = "none";
+        document.body.appendChild(adCard);
+        return;
+      }
+      adCard.style.display = "block";
+      const targetIndex = Math.min(2, cards.length); // setelah baris ke-2 (indeks 1)
+      if (targetIndex < cards.length) {
+        container.insertBefore(adCard, cards[targetIndex]);
+      } else {
+        container.appendChild(adCard);
+      }
+      ensureAdScript();
+    }
+
     function renderItems() {
       const container = document.getElementById("itemsContainer");
+      const adCard = document.getElementById("adSlotCard");
+      if (adCard && adCard.parentElement === container) {
+        document.body.appendChild(adCard);
+      }
+
       const q = state.query.toLowerCase();
       let list = state.items.filter((it) => !q || it.title.toLowerCase().includes(q) || it.url.toLowerCase().includes(q));
       list = [...list].sort((a, b) => state.sortAsc ? a.title.localeCompare(b.title) : b.title.localeCompare(a.title));
 
       if (!list.length) {
         container.innerHTML = `<div class="card empty">Tidak ada video yang cocok.</div>`;
+        adCard.style.display = "none";
         return;
       }
 
@@ -209,6 +246,8 @@
           </article>
         `;
       }).join("");
+
+      placeAdAfterRowTwo(container);
     }
 
     async function loadFolder() {
