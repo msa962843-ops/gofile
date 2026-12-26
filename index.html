@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Video Slug D1</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body { max-width: 840px; margin: 28px auto; padding: 0 16px; background: #0b1120; color: #e2e8f0; }
+    .card { background: #162033; border: 1px solid #2b3b57; border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+    h1, h2 { margin: 0 0 12px; }
+    h1 { font-size: 1.35rem; }
+    h2 { font-size: 1.1rem; }
+    form { display: grid; gap: 10px; }
+    input, textarea { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #394d70; background: #0b1120; color: #fff; }
+    button { padding: 10px 14px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    .btn-copy { background: #0f766e; padding: 7px 10px; font-size: 0.82rem; }
+    .btn-del { background: #dc2626; padding: 7px 10px; font-size: 0.82rem; }
+    .row { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid #26354f; }
+    .row:last-child { border-bottom: 0; }
+    .meta { min-width: 0; }
+    .title { font-weight: 600; }
+    .link { font-size: 0.85rem; color: #60a5fa; word-break: break-all; }
+    .sub { font-size: 0.78rem; color: #94a3b8; margin-top: 2px; }
+    .actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .msg { margin-top: 8px; font-size: 0.88rem; color: #93c5fd; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Tambah Link Video (Satuan)</h1>
+    <form id="singleForm">
+      <input id="title" type="text" placeholder="Judul video" required />
+      <input id="url" type="url" placeholder="https://contoh.com/video.mp4" required />
+      <button type="submit">Generate Link</button>
+    </form>
+    <div id="singleMsg" class="msg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Tambah Banyak Link Sekaligus (Bulk)</h2>
+    <textarea id="bulkInput" rows="5" placeholder="Satu baris satu video. Format: Judul | https://link.mp4&#10;Atau cukup URL saja per baris"></textarea>
+    <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+      <button id="bulkBtn" type="button">Generate Semua</button>
+      <button id="copyAllBtn" type="button" class="btn-copy">Salin Hasil Bulk</button>
+    </div>
+    <div id="bulkMsg" class="msg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Daftar tersimpan</h2>
+    <div id="list">Memuat...</div>
+  </div>
+
+  <script>
+    const listEl = document.getElementById("list");
+    const singleMsg = document.getElementById("singleMsg");
+    const bulkMsg = document.getElementById("bulkMsg");
+    let lastBulkLinks = [];
+
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+
+    async function loadList() {
+      const res = await fetch("/api/videos");
+      const items = await res.json();
+      if (!res.ok) {
+        listEl.innerHTML = `<p style="color:#f87171">${esc(items.error || "Gagal memuat")}</p>`;
+        return;
+      }
+      if (!items.length) {
+        listEl.innerHTML = `<p style="color:#94a3b8">Belum ada data.</p>`;
+        return;
+      }
+      listEl.innerHTML = items.map(v => {
+        const shareUrl = `${location.origin}/v/${v.slug}`;
+        return `
+          <div class="row">
+            <div class="meta">
+              <div class="title">${esc(v.title)}</div>
+              <a class="link" href="/v/${esc(v.slug)}" target="_blank">${esc(shareUrl)}</a>
+              <div class="sub">Slug: ${esc(v.slug)} • Views: ${Number(v.views || 0)}</div>
+            </div>
+            <div class="actions">
+              <button class="btn-copy" onclick="copyText('${esc(shareUrl)}')">Salin</button>
+              <button class="btn-del" onclick="delItem('${esc(v.slug)}')">Hapus</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.copyText = async (txt) => {
+      await navigator.clipboard.writeText(txt);
+      singleMsg.textContent = `Tersalin: ${txt}`;
+    };
+
+    window.delItem = async (slug) => {
+      if (!confirm("Hapus link ini?")) return;
+      await fetch(`/api/video?slug=${encodeURIComponent(slug)}`, { method: "DELETE" });
+      loadList();
+    };
+
+    document.getElementById("singleForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      singleMsg.textContent = "Menyimpan...";
+      const res = await fetch("/api/videos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: document.getElementById("title").value,
+          url: document.getElementById("url").value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        singleMsg.textContent = data.error || "Gagal menyimpan.";
+        return;
+      }
+      e.target.reset();
+      const item = data.items?.[0];
+      singleMsg.innerHTML = `Siap: <a class="link" href="${item.share_path}" target="_blank">${location.origin}${item.share_path}</a>`;
+      loadList();
+    });
+
+    document.getElementById("bulkBtn").addEventListener("click", async () => {
+      const raw = document.getElementById("bulkInput").value.trim();
+      if (!raw) return;
+
+      const items = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map((line, i) => {
+        if (line.includes("|")) {
+          const [t, ...rest] = line.split("|");
+          return { title: t.trim() || `Video ${i + 1}`, url: rest.join("|").trim() };
+        }
+        return { title: `Video ${i + 1}`, url: line };
+      });
+
+      bulkMsg.textContent = `Menyimpan ${items.length} link...`;
+      const res = await fetch("/api/videos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        bulkMsg.textContent = data.error || "Gagal bulk.";
+        return;
+      }
+      lastBulkLinks = (data.items || []).map(it => `${location.origin}${it.share_path}`);
+      document.getElementById("bulkInput").value = "";
+      bulkMsg.textContent = `Berhasil membuat ${data.count} link.`;
+      loadList();
+    });
+
+    document.getElementById("copyAllBtn").addEventListener("click", async () => {
+      if (!lastBulkLinks.length) return;
+      await navigator.clipboard.writeText(lastBulkLinks.join("\n"));
+      bulkMsg.textContent = `${lastBulkLinks.length} link bulk tersalin.`;
+    });
+
+    loadList();
+  </script>
+</body>
+</html>
