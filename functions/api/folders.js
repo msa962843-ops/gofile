@@ -14,10 +14,34 @@ function isHttpUrl(raw) {
   }
 }
 
+function timingSafeEqual(a, b) {
+  const enc = new TextEncoder();
+  const bufA = enc.encode(String(a || ""));
+  const bufB = enc.encode(String(b || ""));
+  if (bufA.length !== bufB.length) return false;
+  let diff = 0;
+  for (let i = 0; i < bufA.length; i++) {
+    diff |= bufA[i] ^ bufB[i];
+  }
+  return diff === 0;
+}
+
+function isAuthorized(request, env) {
+  const expected = env.ADMIN_KEY;
+  if (!expected) return false;
+
+  const auth = request.headers.get("Authorization") || "";
+  const bearer = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  const headerKey = (request.headers.get("X-Admin-Key") || "").trim();
+  const token = bearer || headerKey;
+
+  return Boolean(token) && timingSafeEqual(token, expected);
+}
+
 export async function onRequestGet({ env }) {
   try {
     const { results } = await env.DB.prepare(`
-      SELECT f.slug, f.title, f.views, f.created_at, COUNT(v.id) AS total_videos
+      SELECT f.slug, f.title, f.description, f.cover_url, f.views, f.created_at, COUNT(v.id) AS total_videos
       FROM folders f
       LEFT JOIN videos v ON v.folder_slug = f.slug
       GROUP BY f.id
@@ -31,9 +55,19 @@ export async function onRequestGet({ env }) {
 }
 
 export async function onRequestPost({ request, env }) {
+  if (!isAuthorized(request, env)) {
+    return Response.json(
+      { error: "Akses ditolak. Hanya admin yang bisa membuat daftar video." },
+      { status: 401 }
+    );
+  }
+
   try {
     const body = await request.json();
     const title = String(body?.title || "Daftar Video").trim().slice(0, 140) || "Daftar Video";
+    const description = String(body?.description || "").trim().slice(0, 240);
+    const rawCover = String(body?.cover_url || "").trim();
+    const coverUrl = isHttpUrl(rawCover) ? rawCover : "";
     const rawItems = Array.isArray(body?.items) ? body.items : [];
 
     const items = rawItems
@@ -49,7 +83,9 @@ export async function onRequestPost({ request, env }) {
 
     const folderSlug = makeSlug(7);
     const statements = [
-      env.DB.prepare("INSERT INTO folders (slug, title) VALUES (?, ?)").bind(folderSlug, title)
+      env.DB.prepare(
+        "INSERT INTO folders (slug, title, description, cover_url) VALUES (?, ?, ?, ?)"
+      ).bind(folderSlug, title, description, coverUrl)
     ];
 
     for (const it of items) {
