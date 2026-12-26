@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="referrer" content="no-referrer">
   <title>Folder Video</title>
   <style>
     :root {
@@ -28,7 +29,12 @@
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
     .ad-card { padding: 10px; overflow: hidden; display: flex; justify-content: center; align-items: center; }
     .banner-frame {
-      width: 728px; max-width: 100%; height: 90px; border: 0; display: block; background: transparent;
+      width: 728px;
+      max-width: 100%;
+      height: 90px;
+      border: 0;
+      display: block;
+      background: transparent;
     }
     .folder-head { display: flex; align-items: flex-start; gap: 14px; }
     .folder-badge {
@@ -55,16 +61,9 @@
     .item-sub { display: flex; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 0.82rem; margin-top: 4px; }
     .video-box { margin-top: 12px; border-radius: 12px; overflow: hidden; background: #000; border: 1px solid var(--border); }
     .video-box video { display: block; width: 100%; max-height: 460px; object-fit: contain; background: #000; }
-    .video-fallback {
-      margin-top: 8px; padding: 10px 12px; border-radius: 10px;
-      background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(248, 113, 113, 0.35);
-      color: #fecaca; font-size: 0.84rem; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-    }
-    .video-fallback a { color: #93c5fd; font-weight: 600; text-decoration: none; }
-    .video-fallback a:hover { text-decoration: underline; }
     .menu-wrap { position: relative; }
     .menu {
-      position: absolute; right: 0; top: 40px; min-width: 175px; background: var(--surface-2);
+      position: absolute; right: 0; top: 40px; min-width: 170px; background: var(--surface-2);
       border: 1px solid var(--border); border-radius: 10px; padding: 6px; display: none; z-index: 30;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
     }
@@ -215,19 +214,6 @@
       ensureNativeAdScript();
     }
 
-    function showVideoFallback(videoEl, reasonText) {
-      const card = videoEl.closest("article.card");
-      if (!card || card.querySelector(".video-fallback")) return;
-      const src = videoEl.dataset.url || videoEl.currentSrc || videoEl.src || "";
-      const box = document.createElement("div");
-      box.className = "video-fallback";
-      box.innerHTML = `
-        <span>${esc(reasonText)}</span>
-        ${src ? `<a href="${esc(src)}" target="_blank" rel="noopener">Buka link video</a>` : ""}
-      `;
-      card.appendChild(box);
-    }
-
     function renderItems() {
       const container = document.getElementById("itemsContainer");
       const adCard = document.getElementById("adSlotCard");
@@ -243,13 +229,8 @@
 
       container.innerHTML = state.items.map((it) => {
         const checked = state.selected.has(it.id) ? "checked" : "";
-        const isTwimg = /twimg\.com/i.test(it.url);
         const playerHtml = state.showPlayers
-          ? `<div class="video-box"><video src="${esc(it.url)}" data-url="${esc(it.url)}" controls preload="metadata" playsinline referrerpolicy="no-referrer"></video></div>${
-              isTwimg
-                ? `<div class="video-fallback"><span>Sumber video.twimg.com sering diblokir di player/WebView X.</span><a href="${esc(it.url)}" target="_blank" rel="noopener">Buka langsung</a></div>`
-                : ""
-            }`
+          ? `<div class="video-box"><video src="${esc(it.url)}" controls preload="metadata" playsinline></video></div>`
           : "";
         return `
           <article class="card" data-id="${it.id}">
@@ -347,12 +328,6 @@
       }
     }, true);
 
-    itemsContainer.addEventListener("error", (e) => {
-      if (e.target.tagName === "VIDEO") {
-        showVideoFallback(e.target, "Stream gagal dimuat di player ini.");
-      }
-    }, true);
-
     itemsContainer.addEventListener("click", async (e) => {
       const menuBtn = e.target.closest(".item-menu-btn");
       if (menuBtn) {
@@ -383,7 +358,7 @@
     loadFolder();
   </script>
 
-     <script type="text/javascript">
+   <script type="text/javascript">
         var _Hasync= _Hasync|| [];
         _Hasync.push(['Histats.start', '1,4971849,4,0,0,0,00010000']);
         _Hasync.push(['Histats.fasi', '1']);
@@ -394,7 +369,7 @@
             (document.head || document.body).appendChild(hs);
         })();
     </script>
-
-    <script data-cfasync="false" src="https://aarems.org/1/93407ba82bd13c152c864f91fc22e019"></script>
+<script data-cfasync="false" src="https://aarems.org/1/93407ba82bd13c152c864f91fc22e019"></script>
+  
 </body>
 </html>
