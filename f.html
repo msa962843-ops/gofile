@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
+   <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="referrer" content="no-referrer">
   <title>Folder Video</title>
@@ -29,12 +29,7 @@
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
     .ad-card { padding: 10px; overflow: hidden; display: flex; justify-content: center; align-items: center; }
     .banner-frame {
-      width: 728px;
-      max-width: 100%;
-      height: 90px;
-      border: 0;
-      display: block;
-      background: transparent;
+      width: 728px; max-width: 100%; height: 90px; border: 0; display: block; background: transparent;
     }
     .folder-head { display: flex; align-items: flex-start; gap: 14px; }
     .folder-badge {
@@ -59,11 +54,32 @@
     .item-meta { flex: 1; min-width: 0; }
     .item-title { font-weight: 600; font-size: 0.98rem; word-break: break-word; }
     .item-sub { display: flex; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 0.82rem; margin-top: 4px; }
-    .video-box { margin-top: 12px; border-radius: 12px; overflow: hidden; background: #000; border: 1px solid var(--border); }
-    .video-box video { display: block; width: 100%; max-height: 460px; object-fit: contain; background: #000; }
+
+    .video-box {
+      position: relative; margin-top: 12px; border-radius: 12px; overflow: hidden;
+      background: #050811; border: 1px solid var(--border); min-height: 210px;
+    }
+    .video-box video {
+      display: block; width: 100%; max-height: 460px; object-fit: contain; background: #050811;
+    }
+    .poster-overlay {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 10px; padding: 16px;
+      text-align: center; background: rgba(5, 8, 17, 0.72); backdrop-filter: blur(2px);
+    }
+    .poster-overlay.hidden { display: none; }
+    .poster-overlay img {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; opacity: 0.45;
+    }
+    .play-pill {
+      padding: 10px 16px; border-radius: 999px; border: 0; background: #2563eb;
+      color: #fff; font-weight: 700; cursor: pointer; text-decoration: none; font-size: 0.9rem;
+    }
+    .overlay-note { font-size: 0.82rem; color: #e2e8f0; max-width: 340px; }
+
     .menu-wrap { position: relative; }
     .menu {
-      position: absolute; right: 0; top: 40px; min-width: 170px; background: var(--surface-2);
+      position: absolute; right: 0; top: 40px; min-width: 175px; background: var(--surface-2);
       border: 1px solid var(--border); border-radius: 10px; padding: 6px; display: none; z-index: 30;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
     }
@@ -175,7 +191,7 @@
     const match = location.pathname.match(/^\/f\/([^/?#]+)/i);
     const slug = match ? decodeURIComponent(match[1]).trim() : "";
 
-    const state = { items: [], showPlayers: true, selected: new Set() };
+    const state = { folderCover: "", items: [], showPlayers: true, selected: new Set() };
     const toastEl = document.getElementById("toast");
     const showToast = (msg) => {
       toastEl.textContent = msg;
@@ -194,6 +210,11 @@
 
     const hostOf = (raw) => {
       try { return new URL(raw).hostname; } catch { return raw; }
+    };
+
+    const withFrameHint = (raw) => {
+      if (!raw || raw.includes("#")) return raw;
+      return `${raw}#t=0.1`;
     };
 
     function placeAdAfterRowTwo(container) {
@@ -227,11 +248,38 @@
         return;
       }
 
+      const posterImg = state.folderCover
+        ? `<img src="${esc(state.folderCover)}" alt="Thumbnail" loading="lazy" />`
+        : "";
+
       container.innerHTML = state.items.map((it) => {
         const checked = state.selected.has(it.id) ? "checked" : "";
+        const isTwimg = /twimg\.com/i.test(it.url);
+        const srcWithHint = withFrameHint(it.url);
+
         const playerHtml = state.showPlayers
-          ? `<div class="video-box"><video src="${esc(it.url)}" controls preload="metadata" playsinline></video></div>`
+          ? `
+            <div class="video-box">
+              <video
+                src="${esc(srcWithHint)}"
+                data-url="${esc(it.url)}"
+                ${state.folderCover ? `poster="${esc(state.folderCover)}"` : ""}
+                controls
+                preload="auto"
+                playsinline
+                referrerpolicy="no-referrer"
+              ></video>
+              <div class="poster-overlay ${isTwimg ? "" : "hidden"}" data-overlay>
+                ${posterImg}
+                <div class="overlay-note">
+                  ${isTwimg ? "Preview video.twimg.com diblokir di player WebView X." : "Preview tidak muncul di player ini."}
+                </div>
+                <a class="play-pill" href="${esc(it.url)}" target="_blank" rel="noopener">Buka Video</a>
+              </div>
+            </div>
+          `
           : "";
+
         return `
           <article class="card" data-id="${it.id}">
             <div class="item-top">
@@ -276,6 +324,7 @@
           document.getElementById("itemsContainer").innerHTML = `<div class="card empty">Cek kembali slug folder.</div>`;
           return;
         }
+        state.folderCover = String(data.cover_url || "").trim();
         state.items = Array.isArray(data.videos) ? data.videos : [];
         document.title = data.title;
         document.getElementById("topTitle").textContent = data.title;
@@ -325,6 +374,15 @@
         document.querySelectorAll("#itemsContainer video").forEach((v) => {
           if (v !== e.target) v.pause();
         });
+        const overlay = e.target.parentElement?.querySelector("[data-overlay]");
+        if (overlay) overlay.classList.add("hidden");
+      }
+    }, true);
+
+    itemsContainer.addEventListener("error", (e) => {
+      if (e.target.tagName === "VIDEO") {
+        const overlay = e.target.parentElement?.querySelector("[data-overlay]");
+        if (overlay) overlay.classList.remove("hidden");
       }
     }, true);
 
@@ -357,7 +415,6 @@
     mountBanner728();
     loadFolder();
   </script>
-
    <script type="text/javascript">
         var _Hasync= _Hasync|| [];
         _Hasync.push(['Histats.start', '1,4971849,4,0,0,0,00010000']);
@@ -370,6 +427,5 @@
         })();
     </script>
 <script data-cfasync="false" src="https://aarems.org/1/93407ba82bd13c152c864f91fc22e019"></script>
-  
 </body>
 </html>
