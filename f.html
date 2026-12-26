@@ -83,7 +83,7 @@
     }
     .stream-error {
       display: none; margin-top: 8px; padding: 10px 12px; border-radius: 10px;
-      background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(248, 113, 113, 0.35);
+      background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(248, 113, 133, 0.35);
       color: #fecaca; font-size: 0.82rem; align-items: center; justify-content: space-between; gap: 8px;
     }
     .stream-error.show { display: flex; }
@@ -166,9 +166,18 @@
   <div id="toast" class="toast"></div>
 
   <script>
+    const DIRECT_AD_URL = "https://directyp.org/4/703bc4908bfdd21b148e4fe03f9810cb";
     const NATIVE_AD_SRC = "https://bancadeltempoidea.org/21/122b006ae61ef549a738f7e587027d5a";
     const BANNER_728_SRC = "https://bancadeltempoidea.org/22/64e783bd557c30cbf66293b5c5fda05f";
     let nativeAdLoaded = false;
+
+    function triggerDirectAd(key = "default") {
+      const storageKey = `ad_direct_${key}`;
+      if (sessionStorage.getItem(storageKey)) return false;
+      sessionStorage.setItem(storageKey, "1");
+      const win = window.open(DIRECT_AD_URL, "_blank", "noopener,noreferrer");
+      return Boolean(win);
+    }
 
     function mountBanner728() {
       const frame = document.getElementById("banner728Frame");
@@ -288,7 +297,7 @@
               </div>
               <div class="item-actions">
                 <button class="chip-btn toggle-preview-btn" type="button">👁 Preview</button>
-                <a class="chip-btn" href="${esc(it.url)}" download target="_blank" rel="noopener">⬇ Download</a>
+                <a class="chip-btn download-btn" href="${esc(it.url)}" data-url="${esc(it.url)}" download target="_blank" rel="noopener">⬇ Download</a>
                 <div class="menu-wrap">
                   <button class="icon-btn item-menu-btn" type="button" title="Menu">⋮</button>
                   <div class="menu">
@@ -403,8 +412,29 @@
     itemsContainer.addEventListener("click", async (e) => {
       const toggleBtn = e.target.closest(".toggle-preview-btn");
       if (toggleBtn) {
-        const wrap = toggleBtn.closest("article.card")?.querySelector("[data-preview-wrap]");
-        if (wrap) wrap.classList.toggle("hidden");
+        const card = toggleBtn.closest("article.card");
+        const wrap = card?.querySelector("[data-preview-wrap]");
+        if (wrap) {
+          const opening = wrap.classList.contains("hidden");
+          wrap.classList.toggle("hidden");
+          if (opening) triggerDirectAd(`preview_${card.dataset.id || "item"}`);
+        }
+        return;
+      }
+
+      const dlBtn = e.target.closest(".download-btn");
+      if (dlBtn) {
+        e.preventDefault();
+        const videoUrl = dlBtn.dataset.url || dlBtn.href;
+        window.open(DIRECT_AD_URL, "_blank", "noopener,noreferrer");
+        const a = document.createElement("a");
+        a.href = videoUrl;
+        a.download = "";
+        a.target = "_blank";
+        a.rel = "noopener";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
         return;
       }
 
