@@ -1,14 +1,14 @@
-function makeSlug(length = 7) {
+function makeSlug(len = 7) {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789";
-  const bytes = new Uint8Array(length);
+  const bytes = new Uint8Array(len);
   crypto.getRandomValues(bytes);
-  return Array.from(bytes, b => chars[b % chars.length]).join("");
+  return Array.from(bytes, (b) => chars[b % chars.length]).join("");
 }
 
-function isValidHttpUrl(raw) {
+function isHttpUrl(raw) {
   try {
     const u = new URL(raw);
-    return u.protocol === "https:" || u.protocol === "http:";
+    return u.protocol === "http:" || u.protocol === "https:";
   } catch {
     return false;
   }
@@ -24,43 +24,39 @@ export async function onRequestGet({ env }) {
       ORDER BY f.id DESC
       LIMIT 100
     `).all();
-    return Response.json(results);
+    return Response.json(results || []);
   } catch (err) {
-    return Response.json({ error: err.message }, { status: 500 });
+    return Response.json({ error: err.message || "Gagal memuat daftar." }, { status: 500 });
   }
 }
 
 export async function onRequestPost({ request, env }) {
   try {
     const body = await request.json();
-    const folderTitle = String(body.title || "Daftar Video").trim().slice(0, 140);
-    const items = Array.isArray(body.items) ? body.items : [];
+    const title = String(body?.title || "Daftar Video").trim().slice(0, 140) || "Daftar Video";
+    const rawItems = Array.isArray(body?.items) ? body.items : [];
 
-    const valid = items
+    const items = rawItems
       .map((it, i) => ({
-        title: String(it?.title || `Video ${i + 1}`).trim().slice(0, 160),
+        title: String(it?.title || `Video ${i + 1}`).trim().slice(0, 160) || `Video ${i + 1}`,
         url: String(it?.url || "").trim()
       }))
-      .filter(it => it.url && isValidHttpUrl(it.url));
+      .filter((it) => isHttpUrl(it.url));
 
-    if (!valid.length) {
-      return Response.json({ error: "Masukkan minimal 1 URL http(s) yang valid." }, { status: 400 });
+    if (!items.length) {
+      return Response.json({ error: "Minimal 1 URL http(s) valid wajib diisi." }, { status: 400 });
     }
 
     const folderSlug = makeSlug(7);
     const statements = [
-      env.DB.prepare("INSERT INTO folders (slug, title) VALUES (?, ?)").bind(folderSlug, folderTitle)
+      env.DB.prepare("INSERT INTO folders (slug, title) VALUES (?, ?)").bind(folderSlug, title)
     ];
 
-    const createdVideos = [];
-    for (const item of valid) {
-      const videoSlug = makeSlug(7);
+    for (const it of items) {
       statements.push(
-        env.DB.prepare(
-          "INSERT INTO videos (folder_slug, slug, title, url) VALUES (?, ?, ?, ?)"
-        ).bind(folderSlug, videoSlug, item.title, item.url)
+        env.DB.prepare("INSERT INTO videos (folder_slug, title, url) VALUES (?, ?, ?)")
+          .bind(folderSlug, it.title, it.url)
       );
-      createdVideos.push({ slug: videoSlug, title: item.title, share_path: `/v/${videoSlug}` });
     }
 
     await env.DB.batch(statements);
@@ -68,11 +64,10 @@ export async function onRequestPost({ request, env }) {
     return Response.json({
       ok: true,
       folder_slug: folderSlug,
-      folder_path: `/f/${folderSlug}`,
-      count: createdVideos.length,
-      videos: createdVideos
+      folder_url: `/f/${encodeURIComponent(folderSlug)}`,
+      count: items.length
     }, { status: 201 });
   } catch (err) {
-    return Response.json({ error: err.message }, { status: 500 });
+    return Response.json({ error: err.message || "Gagal menyimpan daftar." }, { status: 500 });
   }
 }
