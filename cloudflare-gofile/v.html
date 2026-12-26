@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Putar Video</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body { max-width: 860px; margin: 28px auto; padding: 0 16px; background: #0b1120; color: #e2e8f0; }
+    .card { background: #162033; border: 1px solid #2b3b57; border-radius: 12px; padding: 18px; }
+    video { width: 100%; max-height: 480px; border-radius: 10px; background: #000; margin-top: 12px; }
+    .btn { display: inline-block; margin-top: 12px; padding: 9px 14px; border-radius: 8px; background: #2563eb; color: #fff; text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <a href="/" style="color:#93c5fd; text-decoration:none;">← Kembali</a>
+    <h1 id="title" style="font-size:1.35rem; margin:10px 0 4px;">Memuat...</h1>
+    <div id="meta" style="color:#94a3b8; font-size:0.9rem;"></div>
+    <video id="player" controls playsinline></video>
+    <div>
+      <a id="downloadBtn" class="btn" href="#">Download Video</a>
+    </div>
+  </div>
+
+  <script>
+    const parts = location.pathname.split("/").filter(Boolean);
+    const slug = parts[0] === "v" ? parts[1] : new URLSearchParams(location.search).get("slug");
+
+    (async () => {
+      const titleEl = document.getElementById("title");
+      const metaEl = document.getElementById("meta");
+      const player = document.getElementById("player");
+      const dl = document.getElementById("downloadBtn");
+
+      if (!slug) {
+        titleEl.textContent = "Slug tidak valid.";
+        return;
+      }
+
+      const res = await fetch(`/api/video?slug=${encodeURIComponent(slug)}`);
+      const data = await res.json();
+
+      if (!res.ok) {
+        titleEl.textContent = data.error || "Video tidak ditemukan.";
+        return;
+      }
+
+      document.title = data.title;
+      titleEl.textContent = data.title;
+      metaEl.textContent = `Slug: ${data.slug} • ${(data.size_bytes / 1048576).toFixed(1)} MB • Views: ${data.views}`;
+      player.src = data.stream_url;
+      dl.href = data.download_url;
+    })();
+  </script>
+</body>
+</html>
