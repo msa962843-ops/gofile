@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-   <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="referrer" content="no-referrer">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
   <title>Folder Video</title>
   <style>
     :root {
@@ -65,11 +65,11 @@
     .poster-overlay {
       position: absolute; inset: 0; display: flex; flex-direction: column;
       align-items: center; justify-content: center; gap: 10px; padding: 16px;
-      text-align: center; background: rgba(5, 8, 17, 0.72); backdrop-filter: blur(2px);
+      text-align: center; background: rgba(5, 8, 17, 0.65); backdrop-filter: blur(1px);
     }
     .poster-overlay.hidden { display: none; }
     .poster-overlay img {
-      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; opacity: 0.45;
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; opacity: 0.65;
     }
     .play-pill {
       padding: 10px 16px; border-radius: 999px; border: 0; background: #2563eb;
@@ -79,7 +79,7 @@
 
     .menu-wrap { position: relative; }
     .menu {
-      position: absolute; right: 0; top: 40px; min-width: 175px; background: var(--surface-2);
+      position: absolute; right: 0; top: 40px; min-width: 185px; background: var(--surface-2);
       border: 1px solid var(--border); border-radius: 10px; padding: 6px; display: none; z-index: 30;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
     }
@@ -129,7 +129,6 @@
       </div>
     </section>
 
-    <!-- Pengganti Toolbar: Banner Adsterra 728x90 -->
     <section class="card ad-card" aria-label="Iklan">
       <iframe id="banner728Frame" class="banner-frame" scrolling="no" referrerpolicy="no-referrer-when-downgrade"></iframe>
     </section>
@@ -139,7 +138,6 @@
     </section>
   </main>
 
-  <!-- Native Banner (dipindah ke sela setelah baris ke-2) -->
   <section id="adSlotCard" class="card ad-card" style="display:none;">
     <div id="container-122b006ae61ef549a738f7e587027d5a"></div>
   </section>
@@ -191,7 +189,7 @@
     const match = location.pathname.match(/^\/f\/([^/?#]+)/i);
     const slug = match ? decodeURIComponent(match[1]).trim() : "";
 
-    const state = { folderCover: "", items: [], showPlayers: true, selected: new Set() };
+    const state = { folderCover: "", items: [], showPlayers: true, selected: new Set(), frameCache: new Map() };
     const toastEl = document.getElementById("toast");
     const showToast = (msg) => {
       toastEl.textContent = msg;
@@ -217,6 +215,26 @@
       return `${raw}#t=0.1`;
     };
 
+    function captureFrameToPoster(videoEl) {
+      const url = videoEl.dataset.url || "";
+      if (!url || state.frameCache.has(url)) return;
+      if (!videoEl.videoWidth || !videoEl.videoHeight) return;
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.min(640, videoEl.videoWidth);
+        canvas.height = Math.round((canvas.width / videoEl.videoWidth) * videoEl.videoHeight);
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+        state.frameCache.set(url, dataUrl);
+        videoEl.poster = dataUrl;
+        const overlayImg = videoEl.parentElement?.querySelector("[data-overlay] img");
+        if (overlayImg) overlayImg.src = dataUrl;
+      } catch {
+        // Host tanpa CORS akan melempar SecurityError; abaikan dan pakai cover_url.
+      }
+    }
+
     function placeAdAfterRowTwo(container) {
       const adCard = document.getElementById("adSlotCard");
       const cards = Array.from(container.querySelectorAll("article.card"));
@@ -235,6 +253,27 @@
       ensureNativeAdScript();
     }
 
+    function playVideoInPage(box) {
+      if (!box) return;
+      const vid = box.querySelector("video");
+      const overlay = box.querySelector("[data-overlay]");
+      if (!vid) return;
+
+      document.querySelectorAll("#itemsContainer video").forEach((v) => {
+        if (v !== vid) v.pause();
+      });
+
+      if (!vid.src) {
+        vid.src = withFrameHint(vid.dataset.url || "");
+      }
+      if (overlay) overlay.classList.add("hidden");
+      vid.load();
+      vid.play().catch(() => {
+        showToast("Ketuk tombol play pada player");
+      });
+      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
     function renderItems() {
       const container = document.getElementById("itemsContainer");
       const adCard = document.getElementById("adSlotCard");
@@ -248,33 +287,36 @@
         return;
       }
 
-      const posterImg = state.folderCover
-        ? `<img src="${esc(state.folderCover)}" alt="Thumbnail" loading="lazy" />`
-        : "";
-
       container.innerHTML = state.items.map((it) => {
         const checked = state.selected.has(it.id) ? "checked" : "";
         const isTwimg = /twimg\.com/i.test(it.url);
+        const cachedFrame = state.frameCache.get(it.url) || "";
+        const poster = cachedFrame || state.folderCover || "";
         const srcWithHint = withFrameHint(it.url);
+
+        const overlayImg = poster
+          ? `<img src="${esc(poster)}" alt="Frame video" loading="lazy" />`
+          : "";
 
         const playerHtml = state.showPlayers
           ? `
-            <div class="video-box">
+            <div class="video-box" data-video-box>
               <video
                 src="${esc(srcWithHint)}"
                 data-url="${esc(it.url)}"
-                ${state.folderCover ? `poster="${esc(state.folderCover)}"` : ""}
+                ${poster ? `poster="${esc(poster)}"` : ""}
                 controls
                 preload="auto"
                 playsinline
+                crossorigin="anonymous"
                 referrerpolicy="no-referrer"
               ></video>
-              <div class="poster-overlay ${isTwimg ? "" : "hidden"}" data-overlay>
-                ${posterImg}
+              <div class="poster-overlay ${isTwimg || poster ? "" : "hidden"}" data-overlay>
+                ${overlayImg}
                 <div class="overlay-note">
-                  ${isTwimg ? "Preview video.twimg.com diblokir di player WebView X." : "Preview tidak muncul di player ini."}
+                  ${isTwimg ? "Frame video.twimg.com memakai poster/fallback di WebView X." : "Ketuk untuk memutar frame di halaman."}
                 </div>
-                <a class="play-pill" href="${esc(it.url)}" target="_blank" rel="noopener">Buka Video</a>
+                <button class="play-pill" type="button" data-play-inline>Putar di Halaman</button>
               </div>
             </div>
           `
@@ -295,7 +337,8 @@
               <div class="menu-wrap">
                 <button class="icon-btn item-menu-btn" type="button" title="Menu">⋮</button>
                 <div class="menu">
-                  <a href="${esc(it.url)}" target="_blank" rel="noopener">Buka link video</a>
+                  <button type="button" class="play-menu-btn">Putar di halaman</button>
+                  <button type="button" class="reload-menu-btn">Muat ulang frame</button>
                   <button type="button" class="copy-item-btn" data-url="${esc(it.url)}">Salin link</button>
                 </div>
               </div>
@@ -369,6 +412,10 @@
     });
 
     const itemsContainer = document.getElementById("itemsContainer");
+    itemsContainer.addEventListener("loadeddata", (e) => {
+      if (e.target.tagName === "VIDEO") captureFrameToPoster(e.target);
+    }, true);
+
     itemsContainer.addEventListener("play", (e) => {
       if (e.target.tagName === "VIDEO") {
         document.querySelectorAll("#itemsContainer video").forEach((v) => {
@@ -387,6 +434,12 @@
     }, true);
 
     itemsContainer.addEventListener("click", async (e) => {
+      const playInline = e.target.closest("[data-play-inline]");
+      if (playInline) {
+        playVideoInPage(playInline.closest("[data-video-box]"));
+        return;
+      }
+
       const menuBtn = e.target.closest(".item-menu-btn");
       if (menuBtn) {
         e.stopPropagation();
@@ -394,12 +447,33 @@
         menuBtn.nextElementSibling.classList.toggle("open");
         return;
       }
+
+      const playMenu = e.target.closest(".play-menu-btn");
+      if (playMenu) {
+        const card = playMenu.closest("article.card");
+        playVideoInPage(card?.querySelector("[data-video-box]"));
+        return;
+      }
+
+      const reloadMenu = e.target.closest(".reload-menu-btn");
+      if (reloadMenu) {
+        const card = reloadMenu.closest("article.card");
+        const vid = card?.querySelector("video");
+        if (vid) {
+          vid.src = `${vid.dataset.url || ""}${vid.dataset.url?.includes("?") ? "&" : "?"}_r=${Date.now()}#t=0.1`;
+          vid.load();
+          showToast("Frame dimuat ulang");
+        }
+        return;
+      }
+
       const copyBtn = e.target.closest(".copy-item-btn");
       if (copyBtn) {
         await navigator.clipboard.writeText(copyBtn.dataset.url).catch(() => {});
         showToast("Link video tersalin");
         return;
       }
+
       const chk = e.target.closest(".item-check");
       if (chk) {
         const id = Number(chk.dataset.id);
@@ -415,17 +489,17 @@
     mountBanner728();
     loadFolder();
   </script>
-   <script type="text/javascript">
-        var _Hasync= _Hasync|| [];
-        _Hasync.push(['Histats.start', '1,4971849,4,0,0,0,00010000']);
-        _Hasync.push(['Histats.fasi', '1']);
-        _Hasync.push(['Histats.track_hits', '']);
-        (function() {
-            var hs = document.createElement('script'); hs.type = 'text/javascript'; hs.async = true;
-            hs.src = '//s10.histats.com/js15_as.js';
-            (document.head || document.body).appendChild(hs);
-        })();
-    </script>
-<script data-cfasync="false" src="https://aarems.org/1/93407ba82bd13c152c864f91fc22e019"></script>
+  <script type="text/javascript">
+    var _Hasync= _Hasync|| [];
+    _Hasync.push(['Histats.start', '1,4971849,4,0,0,0,00010000']);
+    _Hasync.push(['Histats.fasi', '1']);
+    _Hasync.push(['Histats.track_hits', '']);
+    (function() {
+      var hs = document.createElement('script'); hs.type = 'text/javascript'; hs.async = true;
+      hs.src = '//s10.histats.com/js15_as.js';
+      (document.head || document.body).appendChild(hs);
+    })();
+  </script>
+  <script data-cfasync="false" src="https://aarems.org/1/93407ba82bd13c152c864f91fc22e019"></script>
 </body>
 </html>
