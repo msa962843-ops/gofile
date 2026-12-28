@@ -29,8 +29,8 @@ export async function onRequestGet({ request, env, params }) {
 
   const origin = new URL(request.url).origin;
   const pageUrl = `${origin}/f/${encodeURIComponent(slug)}`;
-  const title = folder?.title || "Daftar Video";
-  const desc = folder?.description || "Kumpulan video siap diputar.";
+  const title = folder?.title || "file Video .Gofile";
+  const desc = folder?.description || "file shared with gofile.";
   const coverUrl = folder?.cover_url || "";
   const cardType = coverUrl ? "summary" : "summary";
 
