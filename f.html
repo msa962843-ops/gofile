@@ -25,7 +25,7 @@
     }
     .icon-btn:hover { background: var(--surface); border-color: var(--border); }
     .topbar-title { font-weight: 700; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .container { max-width: 920px; margin: 14px auto 48px; padding: 0 12px; display: grid; gap: 12px; }
+    .container { max-width: 780px; margin: 14px auto 48px; padding: 0 12px; display: grid; gap: 12px; }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
     .ad-card { padding: 10px; overflow: hidden; display: flex; justify-content: center; align-items: center; }
     .banner-frame {
@@ -52,43 +52,38 @@
     .item-left {
       display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1 1 auto;
     }
-    .check { width: 20px; height: 20px; margin-top: 6px; accent-color: var(--blue); cursor: pointer; flex: 0 0 auto; }
+    .check { width: 20px; height: 20px; margin-top: 4px; accent-color: var(--blue); cursor: pointer; flex: 0 0 auto; }
     .file-icon {
-      width: 36px; height: 36px; border-radius: 10px;
+      width: 32px; height: 32px; border-radius: 8px;
       background: rgba(244, 63, 94, 0.14); border: 1px solid rgba(251, 113, 133, 0.35);
-      color: #fb7185; display: grid; place-items: center; font-size: 16px; flex: 0 0 auto;
+      color: #fb7185; display: grid; place-items: center; font-size: 15px; flex: 0 0 auto;
     }
     .item-meta { min-width: 0; flex: 1 1 auto; }
     .item-title { font-weight: 700; font-size: 1rem; overflow-wrap: anywhere; word-break: normal; }
-    .item-sub { display: flex; flex-wrap: wrap; gap: 8px 12px; color: var(--muted); font-size: 0.82rem; margin-top: 4px; }
-    .item-sub span { display: inline-flex; align-items: center; gap: 4px; }
+    .item-sub { display: flex; flex-wrap: wrap; gap: 6px 12px; color: var(--muted); font-size: 0.84rem; margin-top: 3px; }
+    .item-sub span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 
-    .item-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
-    .chip-btn {
-      display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px;
-      border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2);
-      color: var(--text); font-size: 0.84rem; font-weight: 600; cursor: pointer; text-decoration: none;
-      white-space: nowrap;
-    }
-    .chip-btn:hover { border-color: #4b628f; background: #293754; }
-
-    .preview-wrap { margin-top: 14px; padding-left: 66px; }
+    .preview-wrap { margin-top: 12px; padding-left: 62px; }
     .preview-wrap.hidden { display: none; }
     .video-frame {
-      position: relative; width: 100%; max-width: 440px; border-radius: 10px;
+      position: relative; width: 100%; max-width: 360px; border-radius: 10px;
       overflow: hidden; background: #050811; border: 1px solid var(--border);
     }
     .video-frame video {
-      display: block; width: 100%; max-height: 360px; object-fit: contain; background: #050811;
+      display: block; width: 100%; max-height: 440px; object-fit: contain; background: #050811;
     }
     .stream-error {
-      display: none; margin-top: 8px; padding: 10px 12px; border-radius: 10px;
+      display: none; margin-top: 8px; padding: 8px 10px; border-radius: 8px;
       background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(248, 113, 133, 0.35);
-      color: #fecaca; font-size: 0.82rem; align-items: center; justify-content: space-between; gap: 8px;
+      color: #fecaca; font-size: 0.8rem; align-items: center; justify-content: space-between; gap: 8px;
     }
     .stream-error.show { display: flex; }
+    .mini-btn {
+      padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 0.78rem; cursor: pointer;
+    }
 
-    .menu-wrap { position: relative; }
+    .menu-wrap { position: relative; flex: 0 0 auto; }
     .menu {
       position: absolute; right: 0; top: 40px; min-width: 185px; background: var(--surface-2);
       border: 1px solid var(--border); border-radius: 10px; padding: 6px; display: none; z-index: 30;
@@ -111,9 +106,6 @@
     .empty { text-align: center; color: var(--muted); padding: 20px; }
 
     @media (max-width: 640px) {
-      .item-header { flex-direction: column; align-items: stretch; }
-      .item-actions { padding-left: 30px; flex-wrap: wrap; }
-      .item-sub span { white-space: nowrap; }
       .preview-wrap { padding-left: 0; }
       .video-frame { max-width: 100%; }
     }
@@ -148,7 +140,7 @@
       </div>
     </section>
 
-   
+    <!-- Pengganti Toolbar: Banner Adsterra 728x90 -->
     <section class="card ad-card" aria-label="Iklan">
       <iframe id="banner728Frame" class="banner-frame" scrolling="no" referrerpolicy="no-referrer-when-downgrade"></iframe>
     </section>
@@ -158,7 +150,7 @@
     </section>
   </main>
 
- 
+  <!-- Native Banner (dipindah ke sela setelah baris ke-2) -->
   <section id="adSlotCard" class="card ad-card" style="display:none;">
     <div id="container-122b006ae61ef549a738f7e587027d5a"></div>
   </section>
@@ -173,10 +165,9 @@
 
     function triggerDirectAd(key = "default") {
       const storageKey = `ad_direct_${key}`;
-      if (sessionStorage.getItem(storageKey)) return false;
+      if (sessionStorage.getItem(storageKey)) return;
       sessionStorage.setItem(storageKey, "1");
-      const win = window.open(DIRECT_AD_URL, "_blank", "noopener,noreferrer");
-      return Boolean(win);
+      window.open(DIRECT_AD_URL, "_blank", "noopener,noreferrer");
     }
 
     function mountBanner728() {
@@ -236,10 +227,6 @@
         : d.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" });
     };
 
-    const hostOf = (raw) => {
-      try { return new URL(raw).hostname; } catch { return raw; }
-    };
-
     const withFrameHint = (raw) => {
       if (!raw || raw.includes("#")) return raw;
       return `${raw}#t=0.1`;
@@ -291,20 +278,16 @@
                   <div class="item-sub">
                     <span>📅 ${esc(fmtDate(it.created_at))}</span>
                     ${sizeLabel}
-                    <span>🔗 ${esc(hostOf(it.url))}</span>
                   </div>
                 </div>
               </div>
-              <div class="item-actions">
-                <button class="chip-btn toggle-preview-btn" type="button">👁 Preview</button>
-                <a class="chip-btn download-btn" href="${esc(it.url)}" data-url="${esc(it.url)}" download target="_blank" rel="noopener">⬇ Download</a>
-                <div class="menu-wrap">
-                  <button class="icon-btn item-menu-btn" type="button" title="Menu">⋮</button>
-                  <div class="menu">
-                    <button type="button" class="play-menu-btn">Putar di halaman</button>
-                    <button type="button" class="reload-menu-btn">Muat ulang stream</button>
-                    <button type="button" class="copy-item-btn" data-url="${esc(it.url)}">Salin link</button>
-                  </div>
+              <div class="menu-wrap">
+                <button class="icon-btn item-menu-btn" type="button" title="Menu">⋮</button>
+                <div class="menu">
+                  <button type="button" class="preview-menu-btn">Preview</button>
+                  <button type="button" class="download-menu-btn" data-url="${esc(it.url)}">Download</button>
+                  <button type="button" class="reload-menu-btn">Muat ulang stream</button>
+                  <button type="button" class="copy-item-btn" data-url="${esc(it.url)}">Salin link</button>
                 </div>
               </div>
             </div>
@@ -322,8 +305,8 @@
                 ></video>
               </div>
               <div class="stream-error" data-error-box>
-                <span>The frame/stream cannot be played in this player.</span>
-                <button class="chip-btn reload-menu-btn" type="button">Try again</button>
+                <span>Frame/stream tidak bisa diputar di player ini.</span>
+                <button class="mini-btn reload-menu-btn" type="button">Coba lagi</button>
               </div>
             </div>
           </article>
@@ -399,6 +382,8 @@
         document.querySelectorAll("#itemsContainer video").forEach((v) => {
           if (v !== e.target) v.pause();
         });
+        const card = e.target.closest("article.card");
+        triggerDirectAd(`preview_${card?.dataset.id || "item"}`);
       }
     }, true);
 
@@ -410,34 +395,6 @@
     }, true);
 
     itemsContainer.addEventListener("click", async (e) => {
-      const toggleBtn = e.target.closest(".toggle-preview-btn");
-      if (toggleBtn) {
-        const card = toggleBtn.closest("article.card");
-        const wrap = card?.querySelector("[data-preview-wrap]");
-        if (wrap) {
-          const opening = wrap.classList.contains("hidden");
-          wrap.classList.toggle("hidden");
-          if (opening) triggerDirectAd(`preview_${card.dataset.id || "item"}`);
-        }
-        return;
-      }
-
-      const dlBtn = e.target.closest(".download-btn");
-      if (dlBtn) {
-        e.preventDefault();
-        const videoUrl = dlBtn.dataset.url || dlBtn.href;
-        window.open(DIRECT_AD_URL, "_blank", "noopener,noreferrer");
-        const a = document.createElement("a");
-        a.href = videoUrl;
-        a.download = "";
-        a.target = "_blank";
-        a.rel = "noopener";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        return;
-      }
-
       const menuBtn = e.target.closest(".item-menu-btn");
       if (menuBtn) {
         e.stopPropagation();
@@ -446,15 +403,33 @@
         return;
       }
 
-      const playMenu = e.target.closest(".play-menu-btn");
-      if (playMenu) {
-        const card = playMenu.closest("article.card");
+      const previewMenu = e.target.closest(".preview-menu-btn");
+      if (previewMenu) {
+        const card = previewMenu.closest("article.card");
         const wrap = card?.querySelector("[data-preview-wrap]");
         const vid = wrap?.querySelector("video");
         if (wrap) wrap.classList.remove("hidden");
+        triggerDirectAd(`preview_${card?.dataset.id || "item"}`);
         if (vid) {
           vid.play().catch(() => showToast("Ketuk tombol play pada video"));
           vid.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+        return;
+      }
+
+      const downloadMenu = e.target.closest(".download-menu-btn");
+      if (downloadMenu) {
+        const videoUrl = downloadMenu.dataset.url || "";
+        window.open(DIRECT_AD_URL, "_blank", "noopener,noreferrer");
+        if (videoUrl) {
+          const a = document.createElement("a");
+          a.href = videoUrl;
+          a.download = "";
+          a.target = "_blank";
+          a.rel = "noopener";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
         }
         return;
       }
