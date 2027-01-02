@@ -318,8 +318,8 @@
 
     async function loadFolder() {
       if (!slug) {
-        document.getElementById("topTitle").textContent = "Slug tidak valid";
-        document.getElementById("folderTitle").textContent = "Slug daftar tidak valid.";
+        document.getElementById("topTitle").textContent = "...";
+        document.getElementById("folderTitle").textContent = "....";
         document.getElementById("itemsContainer").innerHTML = `<div class="card empty">Gunakan format /f/&lt;slug&gt;.</div>`;
         return;
       }
